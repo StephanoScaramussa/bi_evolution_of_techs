@@ -1,0 +1,42 @@
+# ==============================================================================
+# Dados locais (mantidos apenas na máquina local)
+# ==============================================================================
+dados/raw/*
+!dados/raw/.gitkeep
+dados/processed/*
+!dados/processed/.gitkeep
+
+# ==============================================================================
+# Extensões de datasets e arquivos de dados pesados
+# ==============================================================================
+*.csv
+*.xlsx
+*.parquet
+*.json
+*.json.gz
+*.7z
+*.zip
+*.xml
+*.tsv
+
+# ==============================================================================
+# Bancos de dados locais e backups
+# ==============================================================================
+pgdata/
+*.db
+*.duckdb
+*.sqlite
+*.sqlite3
+*.dump
+*.bak
+
+# ==============================================================================
+# Ambientes virtuais, credenciais, cache e sistema operacional
+# ==============================================================================
+.env
+venv/
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.DS_Store
