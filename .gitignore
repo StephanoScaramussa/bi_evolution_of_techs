@@ -5,6 +5,9 @@ dados/raw/*
 !dados/raw/.gitkeep
 dados/processed/*
 !dados/processed/.gitkeep
+dados/staging/
+data/raw/*
+data/staging/
 
 # ==============================================================================
 # Extensões de datasets e arquivos de dados pesados
@@ -13,6 +16,7 @@ dados/processed/*
 *.xlsx
 *.parquet
 *.json
+!etl/config/*.json
 *.json.gz
 *.7z
 *.zip

@@ -7,7 +7,18 @@ from pathlib import Path
 csv.field_size_limit(10 * 1024 * 1024)
 
 RAIZ_PROJETO = Path(__file__).resolve().parent.parent.parent
-PASTA_RAW = Path(os.getenv("RAW_DATA_DIR", RAIZ_PROJETO / "dados" / "raw"))
+
+
+def _detectar_pasta_raw() -> Path:
+    if os.getenv("RAW_DATA_DIR"):
+        return Path(os.getenv("RAW_DATA_DIR"))
+    for candidata in (RAIZ_PROJETO / "data" / "raw", RAIZ_PROJETO / "dados" / "raw"):
+        if (candidata / "QueryResults-SEDE.csv").exists() or (candidata / "github").exists():
+            return candidata
+    return RAIZ_PROJETO / "data" / "raw"
+
+
+PASTA_RAW = _detectar_pasta_raw()
 PASTA_GITHUB = Path(os.getenv("GH_ARCHIVE_DIR", PASTA_RAW / "github"))
 PASTA_SODS = Path(os.getenv("SODS_DIR", PASTA_RAW / "SODS_results"))
 ARQUIVO_SEDE = Path(os.getenv("SEDE_FILE", PASTA_RAW / "QueryResults-SEDE.csv"))
