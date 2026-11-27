@@ -131,9 +131,19 @@ Mais detalhes técnicos, provas estatísticas do ETL e consultas SQL de exemplo 
    ```
 2. Garanta que o PostgreSQL esteja em execução com o banco `dw_tecnologias` criado (ou configure `DATABASE_URL`).
 3. Execute o pipeline modular a partir da raiz do repositório:
-   ```powershell
-   python -m etl.main
-   ```
+   - **Base completa local (`dados/raw/`):**
+     ```powershell
+     python -m etl.main
+     ```
+   - **Amostra leve versionada (`dados/sample/`, ~3,2 MB, todas as colunas e eras de 2011–2025):**
+     ```powershell
+     python -m etl.main --sample
+     # equivalente a: python -m etl.main --source sample
+     ```
+   - *(Opcional)* Para testar extração e transformação sem sobrescrever o PostgreSQL:
+     ```powershell
+     python -m etl.main --sample --no-load
+     ```
 
 ---
 
@@ -145,7 +155,8 @@ Mais detalhes técnicos, provas estatísticas do ETL e consultas SQL de exemplo 
 ├── dashboards/                  # Arquivos de painéis e visualizações (.pbix / relatórios)
 ├── data_warehouse/              # Scripts SQL e documentação do modelo dimensional
 ├── dados/
-│   ├── raw/                     # [LOCAL - IGNORADO NO GIT] Datasets brutos (GH Archive, SEDE, SODS)
+│   ├── raw/                     # [LOCAL - IGNORADO NO GIT] Datasets brutos completos (56,65 GB)
+│   ├── sample/                  # [VERSIONADO NO GIT] Amostras estratificadas (~3,2 MB, 100% das colunas)
 │   ├── processed/               # [LOCAL - IGNORADO NO GIT] Dados tratados localmente
 │   └── staging/                 # [LOCAL - IGNORADO NO GIT] Amostras antes/depois geradas pelo ETL
 ├── documentacao/

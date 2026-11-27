@@ -23,6 +23,15 @@ data/staging/
 *.xml
 *.tsv
 
+# Exceção para amostras leves e versionáveis de reprodutibilidade (dados/sample/)
+!dados/sample/
+!dados/sample/github/
+!dados/sample/SODS_results/
+!dados/sample/*.csv
+!dados/sample/SODS_results/*.csv
+!dados/sample/github/*.json
+!dados/sample/github/*.json.gz
+
 # ==============================================================================
 # Bancos de dados locais e backups
 # ==============================================================================
