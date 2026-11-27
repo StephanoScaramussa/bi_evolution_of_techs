@@ -1,11 +1,45 @@
 import pandas as pd
 from sqlalchemy import create_engine, text
-from etl.config.settings import DB_URL, TECH_META, ANO_INICIO, ANO_FIM
+from sqlalchemy.engine import make_url
+from sqlalchemy.exc import OperationalError
+from etl.config.settings import DB_URL, DB_NAME, TECH_META, ANO_INICIO, ANO_FIM
 
 engine = create_engine(DB_URL)
 
 
+def garantir_banco_existe():
+    try:
+        with engine.connect():
+            return
+    except OperationalError as erro_original:
+        url = make_url(DB_URL)
+        db_name = url.database
+        if not db_name:
+            raise
+        admin_engine = create_engine(
+            url.set(database="postgres"),
+            isolation_level="AUTOCOMMIT",
+        )
+        try:
+            with admin_engine.connect() as conn:
+                existe = conn.execute(
+                    text("SELECT 1 FROM pg_database WHERE datname = :nome"),
+                    {"nome": db_name},
+                ).scalar()
+                if not existe:
+                    nome_escapado = db_name.replace('"', '""')
+                    conn.execute(text(f'CREATE DATABASE "{nome_escapado}"'))
+                    print(f'\n[DW] Banco de dados "{db_name}" criado automaticamente no PostgreSQL.')
+                else:
+                    raise erro_original
+        except OperationalError:
+            raise erro_original
+        finally:
+            admin_engine.dispose()
+
+
 def criar_constelacao_fatos():
+    garantir_banco_existe()
     ddl = """
     DROP TABLE IF EXISTS fato_atividade_github CASCADE;
     DROP TABLE IF EXISTS fato_interacao_sede CASCADE;
@@ -86,7 +120,7 @@ def criar_constelacao_fatos():
     """
     with engine.begin() as conn:
         conn.execute(text(ddl))
-    print("\n[DW] Esquema em Constelação de Fatos criado no PostgreSQL.")
+    print(f"\n[DW] Esquema em Constelação de Fatos criado no PostgreSQL (banco: {DB_NAME}).")
 
 
 def carregar_data_warehouse(df_gh: pd.DataFrame, df_sede: pd.DataFrame, df_sods: pd.DataFrame):
@@ -168,7 +202,7 @@ def carregar_data_warehouse(df_gh: pd.DataFrame, df_sede: pd.DataFrame, df_sods:
         f_sods[cols_sods].to_sql("fato_mercado_sods", engine, if_exists="append", index=False, chunksize=10000)
 
     # Validação de Contagem e Integridade
-    print("\n[VALIDAÇÃO PÓS-CARGA NO POSTGRESQL]")
+    print(f"\n[VALIDAÇÃO PÓS-CARGA NO POSTGRESQL — {DB_NAME}]")
     tabelas = [
         "dim_tempo", "dim_tecnologia", "dim_geografia", "dim_perfil_dev",
         "fato_atividade_github", "fato_interacao_sede", "fato_mercado_sods"

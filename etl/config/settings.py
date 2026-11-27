@@ -2,6 +2,7 @@ import csv
 import json
 import os
 from pathlib import Path
+from urllib.parse import urlsplit, urlunsplit
 
 # Aumenta limite de campo CSV para evitar erro nos textos livres do SODS (>128 KB)
 csv.field_size_limit(10 * 1024 * 1024)
@@ -26,10 +27,28 @@ ARQUIVO_SEDE = Path(os.getenv("SEDE_FILE", PASTA_RAW / "QueryResults-SEDE.csv"))
 PASTA_STAGING = RAIZ_PROJETO / "dados" / "staging"
 PASTA_STAGING.mkdir(parents=True, exist_ok=True)
 
-DB_URL = os.getenv(
-    "DATABASE_URL",
-    "postgresql+psycopg2://postgres:postgres@127.0.0.1:5432/dw_tecnologias"
-)
+DB_NAME_PADRAO = "dw_tecnologias"
+DB_NAME_SAMPLE = "dw_tecnologias_SAMPLE"
+_DEFAULT_DB_URL = f"postgresql+psycopg2://postgres:postgres@127.0.0.1:5432/{DB_NAME_PADRAO}"
+
+
+def _substituir_nome_banco(db_url: str, novo_banco: str) -> str:
+    partes = urlsplit(db_url)
+    return urlunsplit((partes.scheme, partes.netloc, f"/{novo_banco}", partes.query, partes.fragment))
+
+
+def _resolver_db_url() -> str:
+    fonte = os.getenv("ETL_SOURCE", "raw").strip().lower()
+    if fonte == "sample":
+        if os.getenv("DATABASE_URL_SAMPLE"):
+            return os.getenv("DATABASE_URL_SAMPLE")
+        base_url = os.getenv("DATABASE_URL", _DEFAULT_DB_URL)
+        return _substituir_nome_banco(base_url, DB_NAME_SAMPLE)
+    return os.getenv("DATABASE_URL", _DEFAULT_DB_URL)
+
+
+DB_URL = _resolver_db_url()
+DB_NAME = urlsplit(DB_URL).path.lstrip("/") or DB_NAME_PADRAO
 
 ANO_INICIO = 2011
 ANO_FIM = 2025

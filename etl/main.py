@@ -14,12 +14,15 @@ def _parse_args() -> argparse.Namespace:
         "--source",
         choices=["raw", "sample"],
         default="raw",
-        help="Origem dos dados: 'raw' (base completa local) ou 'sample' (amostra versionada em dados/sample).",
+        help=(
+            "Origem dos dados: 'raw' (base completa local -> dw_tecnologias) ou "
+            "'sample' (amostra versionada em dados/sample -> dw_tecnologias_SAMPLE)."
+        ),
     )
     parser.add_argument(
         "--sample",
         action="store_true",
-        help="Atalho para --source sample.",
+        help="Atalho para --source sample (usa o banco dw_tecnologias_SAMPLE).",
     )
     parser.add_argument(
         "--no-load",
@@ -33,20 +36,22 @@ def main():
     args = _parse_args()
     fonte = "sample" if args.sample else args.source
 
+    os.environ["ETL_SOURCE"] = fonte
     if fonte == "sample":
         os.environ["RAW_DATA_DIR"] = str(RAIZ_PROJETO / "dados" / "sample")
     elif not os.getenv("RAW_DATA_DIR"):
         os.environ.pop("RAW_DATA_DIR", None)
 
-    # Imports após definir RAW_DATA_DIR para que settings.py inicialize os caminhos corretos
-    from etl.config.settings import PASTA_RAW
+    # Imports após definir ETL_SOURCE/RAW_DATA_DIR para que settings.py inicialize caminhos e banco corretos
+    from etl.config.settings import DB_NAME, PASTA_RAW
     from etl.pipelines.gh_archive import executar_pipeline_github
     from etl.pipelines.sede import executar_pipeline_sede
     from etl.pipelines.sods import executar_pipeline_sods
     from etl.warehouse.loader import carregar_data_warehouse
 
     inicio = time.time()
-    print(f"=== INICIANDO PIPELINE ETL ({fonte.upper()}: {PASTA_RAW}) ===")
+    destino = "NO-LOAD" if args.no_load else f"PostgreSQL/{DB_NAME}"
+    print(f"=== INICIANDO PIPELINE ETL ({fonte.upper()}: {PASTA_RAW} -> {destino}) ===")
 
     df_gh = executar_pipeline_github()
     df_sede = executar_pipeline_sede()

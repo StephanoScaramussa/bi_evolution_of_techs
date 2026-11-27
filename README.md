@@ -129,13 +129,13 @@ Mais detalhes técnicos, provas estatísticas do ETL e consultas SQL de exemplo 
    .\.venv\Scripts\Activate.ps1
    pip install -r requirements.txt
    ```
-2. Garanta que o PostgreSQL esteja em execução com o banco `dw_tecnologias` criado (ou configure `DATABASE_URL`).
+2. Garanta que o PostgreSQL esteja em execução (os bancos `dw_tecnologias` e `dw_tecnologias_SAMPLE` são criados automaticamente caso ainda não existam; você também pode configurar `DATABASE_URL` e/ou `DATABASE_URL_SAMPLE`).
 3. Execute o pipeline modular a partir da raiz do repositório:
-   - **Base completa local (`dados/raw/`):**
+   - **Base completa local (`dados/raw/` → banco `dw_tecnologias`):**
      ```powershell
      python -m etl.main
      ```
-   - **Amostra leve versionada (`dados/sample/`, ~3,2 MB, todas as colunas e eras de 2011–2025):**
+   - **Amostra leve versionada (`dados/sample/`, ~3,2 MB, todas as colunas e eras de 2011–2025 → banco `dw_tecnologias_SAMPLE`):**
      ```powershell
      python -m etl.main --sample
      # equivalente a: python -m etl.main --source sample
