@@ -10,6 +10,9 @@ O ecossistema de desenvolvimento de software passa por transformações contínu
 
 - **Problema de negócio:** Compreender como diferentes tecnologias evoluem em termos de adoção pela comunidade, intensidade de uso em projetos públicos, atrito técnico e valorização profissional no mercado de trabalho ao longo do tempo.
 - **Objetivo analítico:** Construir um Data Warehouse e painéis de Business Intelligence cobrindo o histórico de **2011 a 2025**, integrando sinais contínuos mensais de atividade de código (GH Archive) e dúvidas técnicas (SEDE) com indicadores anuais de adoção, desejo e remuneração de desenvolvedores (Stack Overflow Developer Survey).
+- **Tecnologias empregadas:** Python 3 (`pandas`, `numpy`, `SQLAlchemy`, `psycopg2-binary`), **PostgreSQL** (Data Warehouse em Constelação de Fatos + índices + views analíticas SQL) e **Power BI Desktop** (modelagem dimensional, DAX e 5 dashboards interativos).
+
+> Para uma visão consolidada ponta a ponta do projeto (Etapas 1, 2 e 3), consulte [`documentacao/documentacao_completa.md`](documentacao/documentacao_completa.md).
 
 ## Fontes de Dados
 
@@ -118,19 +121,61 @@ As três bases possuem granularidades distintas: **GH Archive** e **SEDE** são 
   - **Mantém a granularidade mensal intacta:** Não sacrifica a resolução mensal do GH Archive e do SEDE para caber na Survey.
   - **Respeita o escopo de cada fonte:** O atributo `dim_tecnologia.disponivel_github` impede que frameworks/bancos ausentes no GitHub Linguist gerem zeros artificiais em KPIs tri-fonte.
 
-Mais detalhes técnicos, provas estatísticas do ETL e consultas SQL de exemplo estão em [`documentacao/relatorio_ETL.md`](documentacao/relatorio_ETL.md) e [`documentacao/diagnostico_schema_e_integracao.md`](documentacao/diagnostico_schema_e_integracao.md).
+Mais detalhes técnicos, provas estatísticas do ETL e consultas SQL de exemplo estão em [`documentacao/relatorio_ETL.md`](documentacao/relatorio_ETL.md), [`documentacao/diagnostico_schema_e_integracao.md`](documentacao/diagnostico_schema_e_integracao.md) e [`documentacao/documentacao_completa.md`](documentacao/documentacao_completa.md).
 
 ---
 
-## Execução do Pipeline ETL
+## KPIs e Perguntas Analíticas
+
+Os indicadores abaixo orientam a camada semântica ([`data_warehouse/views_bi.sql`](data_warehouse/views_bi.sql) e [`data_warehouse/dax_medidas.md`](data_warehouse/dax_medidas.md)) e os **5 dashboards interativos no Power BI**:
+
+| # | KPI | Pergunta Analítica Respondida | Fontes | Fórmula / Lógica de Cálculo | Dashboard |
+| :-: | :--- | :--- | :--- | :--- | :-: |
+| **1** | **Atividade Humana & Share % de PRs** | Quais linguagens concentram a produção real de código open-source ao longo de 2011–2025? | GH Archive | `SUM(qtd_eventos)` com `is_bot = FALSE`; `Share % PRs = PRs_tech / Total_PRs_periodo` | D1 |
+| **2** | **Taxa de Automação (Bots %)** | Quanto da atividade pública do GitHub é impulsionada por bots (`dependabot`, `github-actions`)? | GH Archive | `Eventos(is_bot = TRUE) / Total_Eventos` | D1 |
+| **3** | **Volume e Share % de Dúvidas Técnicas** | Como evolui a participação relativa de cada tecnologia na demanda por suporte da comunidade? | SEDE | `SUM(qtd_perguntas)` e `Perguntas_tech / Total_Perguntas_periodo` | D1, D3 |
+| **4** | **Taxa de Adoção Anual (% Uso)** | Qual parcela dos desenvolvedores declara utilizar a tecnologia profissionalmente a cada ano? | SODS | `Respondentes(WorkedWith) / total_respondentes_ano` | D1, D2, D4 |
+| **5** | **Índice de Hype vs. Adoção Real** | Quais tecnologias têm entusiasmo acima do uso real (*hype*) vs. domínio consolidado em produção? | SODS + GH Archive | `Razão Desejo/Uso = WantToWorkWith / WorkedWith`; `Taxa de Admiração = Admired / WorkedWith`; `Interesse/Produção GH = (Watch+Fork) / (Push+PR)` | D2 |
+| **6** | **Índice de Atrito Relativo** | Quais tecnologias geram mais dúvidas no Stack Overflow por unidade de código no GitHub? | SEDE + GH Archive | `Share % Perguntas SEDE / Share % Pull Requests GitHub` (para `disponivel_github = TRUE`) | D3 |
+| **7** | **Maturidade de Suporte Comunitário** | Quão eficaz e rápida é a comunidade para resolver dúvidas técnicas de cada ecossistema? | SEDE | `Taxa de Resolução (%)`, `Taxa sem Resposta (%)` e `Mediana de Tempo até Resposta Aceita (min)` | D3 |
+| **8** | **Remuneração Mediana USD & Dispersão (IQR)** | Quanto o mercado remunera cada tecnologia e qual a variação entre quartis por país e perfil? | SODS | Mediana salarial USD ponderada por respondentes (`WorkedWith`), `P25`, `P75` e `IQR = P75 - P25` | D4 |
+| **9** | **Prêmio Salarial por Escassez** | Quais tecnologias pagam acima da mediana de mercado devido à baixa oferta de especialistas? | SODS + GH Archive | `(Salario_Mediano_Tech - Salario_Mediano_Mercado) / Salario_Mediano_Mercado` cruzado com `% Adoção` | D4 |
+| **10** | **Crescimento YoY e Estágio do Ciclo de Vida** | Quais tecnologias são emergentes, consolidadas, legadas em manutenção ou em declínio? | GH Archive + SEDE + SODS | Variação YoY de `PullRequestEvent`, `qtd_novos_repos` e `% Adoção` combinada à `Razão Desejo/Uso` | D5 |
+| **11** | **Efeito Pós-LLMs (2022 → 2025)** | Como a adoção de LLMs impactou as dúvidas no Stack Overflow em comparação à atividade de código no GitHub? | SEDE + GH Archive | Contraste da variação % média pré-LLM (`2021–2022`) vs. pós-LLM (`2024–2025`) em perguntas SEDE vs. eventos humanos no GitHub | D5 |
+
+---
+
+## Business Intelligence e Dashboards (Etapa 3 — Power BI)
+
+A camada de BI conecta o **Power BI Desktop** (modo **Importação**) diretamente ao PostgreSQL, utilizando as tabelas da Constelação de Fatos e **5 views analíticas** criadas automaticamente pelo pipeline ([`data_warehouse/views_bi.sql`](data_warehouse/views_bi.sql)):
+
+- `vw_dim_ano` — Dimensão anual auxiliar para cruzamentos anuais sem *fan-out*.
+- `vw_mensal_gh_sede` — Cruzamento mensal 1:1 (GH Archive × SEDE) com shares percentuais e índice de atrito.
+- `vw_tri_fonte_anual` — Visão anual consolidada das 3 fontes com crescimento YoY e classificação de ciclo de vida.
+- `vw_mercado_geografia_sods` — Agregação por país, ano e tecnologia para mapas geográficos e salários.
+- `vw_efeito_pos_llms` — Comparativo pré-IA (`2021–2022`) vs. pós-IA (`2024–2025`) por tecnologia.
+
+### Painéis Planejados e Especificados ([`dashboards/especificacao_dashboards_powerbi.md`](dashboards/especificacao_dashboards_powerbi.md))
+
+1. **Dashboard 1 — Panorama Geral & Evolução Temporal (2011–2025):** séries temporais com *drill-down* (`Ano → Semestre → Trimestre → Mês`), humanos vs. bots e comparação por categoria (`Categoria → Tecnologia`).
+2. **Dashboard 2 — Hype vs. Adoção Real (*Hype-to-Reality*):** quadrante de dispersão Desejo/Admiração × Uso Real e comparação Interesse (`Watch+Fork`) vs. Produção (`Push+PR`).
+3. **Dashboard 3 — Atrito Técnico & Maturidade do Ecossistema:** ranking de Atrito Relativo, dispersão Tempo de Resposta × Taxa de Resolução e séries mensais de abandono.
+4. **Dashboard 4 — Mercado de Trabalho, Geografia & Prêmio Salarial:** mapa coroplético/bolhas por país (`dim_geografia`), faixas `P25`/`Mediana`/`P75`, segmentação por `senioridade`/`escolaridade`/`dev_type` e prêmio por escassez.
+5. **Dashboard 5 — Ciclo de Vida Tecnológico & Efeito Pós-LLMs (2022–2025):** contraste visual entre retração de perguntas no Stack Overflow e resiliência de código no GitHub + matriz estratégica de ciclo de vida.
+
+---
+
+## Execução do Pipeline ETL e Camada Analítica
 
 1. Crie/ative o ambiente virtual Python (64-bit) e instale as dependências:
    ```powershell
+   # Caso o PowerShell bloqueie scripts locais, libere na sessão atual:
+   Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
    .\.venv\Scripts\Activate.ps1
    pip install -r requirements.txt
    ```
 2. Garanta que o PostgreSQL esteja em execução (os bancos `dw_tecnologias` e `dw_tecnologias_SAMPLE` são criados automaticamente caso ainda não existam; você também pode configurar `DATABASE_URL` e/ou `DATABASE_URL_SAMPLE`).
-3. Execute o pipeline modular a partir da raiz do repositório:
+3. Execute o pipeline modular a partir da raiz do repositório (a carga já aplica automaticamente os índices e as views analíticas de [`data_warehouse/views_bi.sql`](data_warehouse/views_bi.sql)):
    - **Base completa local (`dados/raw/` → banco `dw_tecnologias`):**
      ```powershell
      python -m etl.main
@@ -140,10 +185,16 @@ Mais detalhes técnicos, provas estatísticas do ETL e consultas SQL de exemplo 
      python -m etl.main --sample
      # equivalente a: python -m etl.main --source sample
      ```
+   - **Atualizar apenas índices e views analíticas de BI** (sem reprocessar o ETL):
+     ```powershell
+     python -m etl.main --views-only          # aplica em dw_tecnologias
+     python -m etl.main --sample --views-only # aplica em dw_tecnologias_SAMPLE
+     ```
    - *(Opcional)* Para testar extração e transformação sem sobrescrever o PostgreSQL:
      ```powershell
      python -m etl.main --sample --no-load
      ```
+4. **Conexão no Power BI Desktop:** conectar via *Obter Dados → Banco de dados PostgreSQL* (`127.0.0.1:5432`, banco `dw_tecnologias` ou `dw_tecnologias_SAMPLE`), importar dimensões, fatos e views `vw_*` e aplicar as medidas descritas em [`data_warehouse/dax_medidas.md`](data_warehouse/dax_medidas.md).
 
 ---
 
@@ -152,27 +203,32 @@ Mais detalhes técnicos, provas estatísticas do ETL e consultas SQL de exemplo 
 ```text
 ./
 ├── apresentacoes/               # Slides das entregas da disciplina (.pdf / .pptx)
-├── dashboards/                  # Arquivos de painéis e visualizações (.pbix / relatórios)
-├── data_warehouse/              # Scripts SQL e documentação do modelo dimensional
+├── dashboards/
+│   └── especificacao_dashboards_powerbi.md # Projeto completo dos 5 dashboards Power BI (Etapa 3)
+├── data_warehouse/
+│   ├── ddl_dw.sql               # DDL de referência da Constelação de Fatos (PostgreSQL)
+│   ├── views_bi.sql             # 6 índices analíticos + 5 views SQL prontas para Power BI
+│   └── dax_medidas.md           # Biblioteca completa de medidas DAX e modelo semântico
 ├── dados/
 │   ├── raw/                     # [LOCAL - IGNORADO NO GIT] Datasets brutos completos (56,65 GB)
 │   ├── sample/                  # [VERSIONADO NO GIT] Amostras estratificadas (~3,2 MB, 100% das colunas)
 │   ├── processed/               # [LOCAL - IGNORADO NO GIT] Dados tratados localmente
 │   └── staging/                 # [LOCAL - IGNORADO NO GIT] Amostras antes/depois geradas pelo ETL
 ├── documentacao/
+│   ├── documentacao_completa.md            # Documentação consolidada ponta a ponta (Etapas 1, 2 e 3)
 │   ├── diagnostico_schema_e_integracao.md  # Data profiling completo e mapa de Schema Drift (2011–2025)
 │   └── relatorio_ETL.md                    # Relatório técnico do ETL, estatísticas, gráficos e JOIN
 ├── etl/
 │   ├── config/
-│   │   ├── settings.py          # Caminhos, conexão PostgreSQL e loader de sinônimos
-│   │   └── tech_synonyms.json   # Dicionário canônico de tecnologias e expansões compostas
+│   │   ├── settings.py          # Caminhos, conexão PostgreSQL (raw/sample) e loader de sinônimos
+│   │   └── tech_synonyms.json   # Dicionário canônico de 57 tecnologias e expansões compostas
 │   ├── pipelines/
 │   │   ├── gh_archive.py        # Parser multi-era + Repo_Language_Registry (2 passes) + filtro bots
 │   │   ├── sede.py              # Parse de tags, deduplicação e métricas de atrito técnico
 │   │   └── sods.py              # Parser 5 gerações (2011–2025), bug Excel e salários USD
 │   ├── warehouse/
-│   │   └── loader.py            # DDL e carga da Constelação de Fatos no PostgreSQL
-│   └── main.py                  # Orquestrador principal do pipeline ETL
+│   │   └── loader.py            # Criação automática do banco, carga do DW, índices e views BI
+│   └── main.py                  # Orquestrador CLI (--source, --sample, --no-load, --views-only)
 ├── referencias/
 │   └── fontes_dados.md          # Documentação oficial das 3 fontes públicas
 ├── requirements.txt             # Dependências Python do projeto
