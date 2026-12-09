@@ -2,16 +2,19 @@ import pandas as pd
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import OperationalError
-from etl.config.settings import DB_URL, DB_NAME, TECH_META, ANO_INICIO, ANO_FIM
+from etl.config.settings import DB_URL, DB_NAME, TECH_META, ANO_INICIO, ANO_FIM, RAIZ_PROJETO
 
 engine = create_engine(DB_URL)
+ARQUIVO_VIEWS_BI = RAIZ_PROJETO / "data_warehouse" / "views_bi.sql"
 
 
 def garantir_banco_existe():
     try:
         with engine.connect():
             return
-    except OperationalError as erro_original:
+    except (OperationalError, UnicodeDecodeError) as erro_original:
+        # No Windows PT-BR, o PostgreSQL pode retornar "não existe" em cp1252,
+        # fazendo o psycopg2 lançar UnicodeDecodeError antes de OperationalError.
         url = make_url(DB_URL)
         db_name = url.database
         if not db_name:
@@ -32,7 +35,7 @@ def garantir_banco_existe():
                     print(f'\n[DW] Banco de dados "{db_name}" criado automaticamente no PostgreSQL.')
                 else:
                     raise erro_original
-        except OperationalError:
+        except (OperationalError, UnicodeDecodeError):
             raise erro_original
         finally:
             admin_engine.dispose()
@@ -123,6 +126,42 @@ def criar_constelacao_fatos():
     print(f"\n[DW] Esquema em Constelação de Fatos criado no PostgreSQL (banco: {DB_NAME}).")
 
 
+def aplicar_camada_bi():
+    """Aplica índices nas tabelas fato e cria/atualiza as views analíticas para Power BI."""
+    if not ARQUIVO_VIEWS_BI.exists():
+        print(f"\n[DW] AVISO: Script de views BI não encontrado em {ARQUIVO_VIEWS_BI}.")
+        return
+    sql_bi = ARQUIVO_VIEWS_BI.read_text(encoding="utf-8")
+    with engine.begin() as conn:
+        conn.execute(text(sql_bi))
+    print(f"\n[DW] Índices analíticos e views de BI aplicados com sucesso ({ARQUIVO_VIEWS_BI.name}).")
+
+
+def validar_contagens():
+    """Exibe contagem de registros das tabelas do DW e das views analíticas de BI."""
+    print(f"\n[VALIDAÇÃO PÓS-CARGA NO POSTGRESQL — {DB_NAME}]")
+    tabelas = [
+        "dim_tempo", "dim_tecnologia", "dim_geografia", "dim_perfil_dev",
+        "fato_atividade_github", "fato_interacao_sede", "fato_mercado_sods"
+    ]
+    views_bi = [
+        "vw_dim_ano",
+        "vw_mensal_gh_sede",
+        "vw_tri_fonte_anual",
+        "vw_mercado_geografia_sods",
+        "vw_efeito_pos_llms",
+    ]
+    with engine.connect() as conn:
+        for t in tabelas:
+            cnt = conn.execute(text(f"SELECT COUNT(*) FROM {t}")).scalar()
+            print(f"  -> {t:<25}: {cnt:>10,} registros")
+        if ARQUIVO_VIEWS_BI.exists():
+            print(f"\n[VALIDAÇÃO VIEWS ANALÍTICAS BI — {DB_NAME}]")
+            for v in views_bi:
+                cnt = conn.execute(text(f"SELECT COUNT(*) FROM {v}")).scalar()
+                print(f"  -> {v:<25}: {cnt:>10,} registros")
+
+
 def carregar_data_warehouse(df_gh: pd.DataFrame, df_sede: pd.DataFrame, df_sods: pd.DataFrame):
     criar_constelacao_fatos()
 
@@ -201,13 +240,6 @@ def carregar_data_warehouse(df_gh: pd.DataFrame, df_sede: pd.DataFrame, df_sods:
         ]
         f_sods[cols_sods].to_sql("fato_mercado_sods", engine, if_exists="append", index=False, chunksize=10000)
 
-    # Validação de Contagem e Integridade
-    print(f"\n[VALIDAÇÃO PÓS-CARGA NO POSTGRESQL — {DB_NAME}]")
-    tabelas = [
-        "dim_tempo", "dim_tecnologia", "dim_geografia", "dim_perfil_dev",
-        "fato_atividade_github", "fato_interacao_sede", "fato_mercado_sods"
-    ]
-    with engine.connect() as conn:
-        for t in tabelas:
-            cnt = conn.execute(text(f"SELECT COUNT(*) FROM {t}")).scalar()
-            print(f"  -> {t:<25}: {cnt:>10,} registros")
+    # 6. Índices de performance e Views analíticas para Power BI
+    aplicar_camada_bi()
+    validar_contagens()

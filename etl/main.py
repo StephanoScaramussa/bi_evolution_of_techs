@@ -29,6 +29,11 @@ def _parse_args() -> argparse.Namespace:
         action="store_true",
         help="Executa apenas extração e transformação sem gravar no PostgreSQL.",
     )
+    parser.add_argument(
+        "--views-only",
+        action="store_true",
+        help="Aplica apenas os índices e views analíticas de BI (data_warehouse/views_bi.sql) no banco já carregado.",
+    )
     return parser.parse_args()
 
 
@@ -47,9 +52,17 @@ def main():
     from etl.pipelines.gh_archive import executar_pipeline_github
     from etl.pipelines.sede import executar_pipeline_sede
     from etl.pipelines.sods import executar_pipeline_sods
-    from etl.warehouse.loader import carregar_data_warehouse
+    from etl.warehouse.loader import aplicar_camada_bi, carregar_data_warehouse, validar_contagens
 
     inicio = time.time()
+    if args.views_only:
+        print(f"=== APLICANDO CAMADA ANALÍTICA BI (PostgreSQL/{DB_NAME}) ===")
+        aplicar_camada_bi()
+        validar_contagens()
+        duracao = time.time() - inicio
+        print(f"\n=== CAMADA BI ({DB_NAME}) ATUALIZADA EM {duracao:.1f} SEGUNDOS ===")
+        return
+
     destino = "NO-LOAD" if args.no_load else f"PostgreSQL/{DB_NAME}"
     print(f"=== INICIANDO PIPELINE ETL ({fonte.upper()}: {PASTA_RAW} -> {destino}) ===")
 
