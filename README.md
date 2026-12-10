@@ -155,13 +155,15 @@ A camada de BI conecta o **Power BI Desktop** (modo **Importação**) diretament
 - `vw_mercado_geografia_sods` — Agregação por país, ano e tecnologia para mapas geográficos e salários.
 - `vw_efeito_pos_llms` — Comparativo pré-IA (`2021–2022`) vs. pós-IA (`2024–2025`) por tecnologia.
 
-### Painéis Planejados e Especificados ([`dashboards/especificacao_dashboards_powerbi.md`](dashboards/especificacao_dashboards_powerbi.md))
+### Dashboards Implementados no Power BI ([`dashboards/evolucao_tecnologias_bi.pbix`](dashboards/evolucao_tecnologias_bi.pbix) — 28,49 MB)
 
-1. **Dashboard 1 — Panorama Geral & Evolução Temporal (2011–2025):** séries temporais com *drill-down* (`Ano → Semestre → Trimestre → Mês`), humanos vs. bots e comparação por categoria (`Categoria → Tecnologia`).
-2. **Dashboard 2 — Hype vs. Adoção Real (*Hype-to-Reality*):** quadrante de dispersão Desejo/Admiração × Uso Real e comparação Interesse (`Watch+Fork`) vs. Produção (`Push+PR`).
-3. **Dashboard 3 — Atrito Técnico & Maturidade do Ecossistema:** ranking de Atrito Relativo, dispersão Tempo de Resposta × Taxa de Resolução e séries mensais de abandono.
-4. **Dashboard 4 — Mercado de Trabalho, Geografia & Prêmio Salarial:** mapa coroplético/bolhas por país (`dim_geografia`), faixas `P25`/`Mediana`/`P75`, segmentação por `senioridade`/`escolaridade`/`dev_type` e prêmio por escassez.
-5. **Dashboard 5 — Ciclo de Vida Tecnológico & Efeito Pós-LLMs (2022–2025):** contraste visual entre retração de perguntas no Stack Overflow e resiliência de código no GitHub + matriz estratégica de ciclo de vida.
+Todos os **5 dashboards interativos** estão prontos em modo **Importação** (100% navegáveis offline no Power BI Desktop, sem necessidade de PostgreSQL ou dos 56 GB brutos na máquina de apresentação), detalhados em [`dashboards/especificacao_dashboards_powerbi.md`](dashboards/especificacao_dashboards_powerbi.md) e com roteiro de apresentação ao vivo em [`apresentacoes/roteiro_apresentacao_etapa3.md`](apresentacoes/roteiro_apresentacao_etapa3.md):
+
+1. **`1. Panorama Temporal`:** séries temporais (2011–2025) com *drill-down* (`Ano → Semestre → Trimestre → Mês`), ascensão de TypeScript/Python, automação de bots (`2,7%` em 2018 → `24,6%` em 2025) e comparação por categoria (`Categoria → Tecnologia`).
+2. **`2. Hype vs. Adoção`:** quadrante de dispersão Desejo × Uso Real (`Y = 1,0`), Top 10 Admiração (`Rust 77,3%`, `Elixir 71,4%`, `Docker 70,5%`, `PostgreSQL 70,0%`), GitHub Interesse vs. Produção e série histórica `2013–2025`.
+3. **`3. Atrito e Maturidade`:** ranking de Atrito Relativo (`Go 0,08` e `TypeScript 0,13` entre os menores atritos), dispersão Tempo de Resposta × Taxa de Resolução (`52,4%` resolução global; mediana `39,5 min`) e séries de abandono.
+4. **`4. Mercado e Geografia`:** mapa coroplético salarial por país (`EUA $147k`, `Suíça $121k`, `Israel $120k`), dispersão de Prêmio por Escassez (`Erlang $123,5k`, `Clojure $120,6k`, `Scala $114,3k`, `Terraform $114,2k`), faixas `P25`/`Mediana`/`P75` e segmentação por `senioridade`/`dev_type`.
+5. **`5. Ciclo de Vida e Pós-LLMs`:** contraste empírico pré vs. pós-ChatGPT (`SEDE -85,3%` vs. `GH Humanos +5,1%`, com linha em `2022`), variação por linguagem, Mapa de Árvore do Ciclo de Vida 2025 e painel executivo de decisão.
 
 ---
 
@@ -194,7 +196,9 @@ A camada de BI conecta o **Power BI Desktop** (modo **Importação**) diretament
      ```powershell
      python -m etl.main --sample --no-load
      ```
-4. **Conexão no Power BI Desktop:** conectar via *Obter Dados → Banco de dados PostgreSQL* (`127.0.0.1:5432`, banco `dw_tecnologias` ou `dw_tecnologias_SAMPLE`), importar dimensões, fatos e views `vw_*` e aplicar as medidas descritas em [`data_warehouse/dax_medidas.md`](data_warehouse/dax_medidas.md).
+4. **Abertura / Atualização no Power BI Desktop:**
+   - Para **visualizar e apresentar** offline (sem precisar do PostgreSQL): basta abrir [`dashboards/evolucao_tecnologias_bi.pbix`](dashboards/evolucao_tecnologias_bi.pbix) diretamente no Power BI Desktop.
+   - Para **recarregar dados ou reaplicar as medidas**: conecte ao PostgreSQL (`127.0.0.1:5432`, banco `dw_tecnologias` ou `dw_tecnologias_SAMPLE`) e utilize [`data_warehouse/medidas_powerbi.tmdl`](data_warehouse/medidas_powerbi.tmdl) na **Exibição TMDL** (documentação completa em [`data_warehouse/dax_medidas.md`](data_warehouse/dax_medidas.md)).
 
 ---
 
@@ -202,13 +206,16 @@ A camada de BI conecta o **Power BI Desktop** (modo **Importação**) diretament
 
 ```text
 ./
-├── apresentacoes/               # Slides das entregas da disciplina (.pdf / .pptx)
+├── apresentacoes/
+│   └── roteiro_apresentacao_etapa3.md      # Roteiro de apresentação ao vivo (5 dashboards + gráficos)
 ├── dashboards/
+│   ├── evolucao_tecnologias_bi.pbix        # Relatório final Power BI Desktop (28,49 MB, offline, 5 painéis)
 │   └── especificacao_dashboards_powerbi.md # Projeto completo dos 5 dashboards Power BI (Etapa 3)
 ├── data_warehouse/
 │   ├── ddl_dw.sql               # DDL de referência da Constelação de Fatos (PostgreSQL)
 │   ├── views_bi.sql             # 6 índices analíticos + 5 views SQL prontas para Power BI
-│   └── dax_medidas.md           # Biblioteca completa de medidas DAX e modelo semântico
+│   ├── dax_medidas.md           # Documentação da biblioteca DAX e modelo semântico
+│   └── medidas_powerbi.tmdl     # Script TMDL com 33 medidas DAX prontas para o Power BI Desktop
 ├── dados/
 │   ├── raw/                     # [LOCAL - IGNORADO NO GIT] Datasets brutos completos (56,65 GB)
 │   ├── sample/                  # [VERSIONADO NO GIT] Amostras estratificadas (~3,2 MB, 100% das colunas)

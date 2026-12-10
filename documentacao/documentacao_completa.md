@@ -3,7 +3,7 @@
 - **Disciplina:** COM11075 – Tópicos Especiais em BD II
 - **Instituição:** Universidade Federal do Espírito Santo (UFES) — CCENS / DCOMP
 - **Autores:** Pedro Alonso e Stephano Scaramussa
-- **Objetivo deste documento:** Consolidar, em uma única referência ponta a ponta, todas as decisões arquiteturais, entregas já implementadas (**Etapas 1, 2 e preparação da Etapa 3**) e o roteiro de execução final no **Power BI Desktop**, sem substituir os documentos técnicos especializados do repositório.
+- **Objetivo deste documento:** Consolidar, em uma única referência ponta a ponta, todas as decisões arquiteturais, entregas implementadas nas **Etapas 1, 2 e 3** (incluindo os **5 dashboards concluídos no Power BI** e os **principais resultados analíticos obtidos**), sem substituir os documentos técnicos especializados do repositório.
 
 ---
 
@@ -14,14 +14,17 @@ Cada documento do projeto cumpre um papel específico e complementar:
 | Documento | Papel no Projeto |
 | :--- | :--- |
 | [`README.md`](../README.md) | Porta de entrada do repositório: visão geral, KPIs, estrutura de pastas e comandos de execução. |
-| [`documentacao/documentacao_completa.md`](documentacao_completa.md) | **Este arquivo:** consolidação completa do projeto (Etapas 1, 2 e 3 + próximos passos no Power BI). |
+| [`documentacao/documentacao_completa.md`](documentacao_completa.md) | **Este arquivo:** consolidação completa do projeto (Etapas 1, 2 e 3 + principais resultados dos dashboards). |
 | [`documentacao/diagnostico_schema_e_integracao.md`](diagnostico_schema_e_integracao.md) | *Data profiling* detalhado, tabelas completas de *Schema Drift* (2011–2025), matriz de presença de `language` no GH Archive e estratégia original de integração. |
 | [`documentacao/relatorio_ETL.md`](relatorio_ETL.md) | Evidências estatísticas do ETL (compressão 56,65 GB → 321 MB), gráficos de volume, detalhamento técnico de limpeza e prova do JOIN multi-granularidade. |
 | [`referencias/fontes_dados.md`](../referencias/fontes_dados.md) | Registro oficial das 3 fontes públicas, links, recortes amostrais e política de dados locais. |
 | [`data_warehouse/ddl_dw.sql`](../data_warehouse/ddl_dw.sql) | DDL de referência das 4 dimensões e 3 tabelas fato em PostgreSQL. |
 | [`data_warehouse/views_bi.sql`](../data_warehouse/views_bi.sql) | Camada analítica SQL: 6 índices de performance + 5 views prontas para consumo no Power BI. |
-| [`data_warehouse/dax_medidas.md`](../data_warehouse/dax_medidas.md) | Biblioteca de medidas DAX, relacionamentos do modelo semântico e hierarquias para o Power BI. |
+| [`data_warehouse/dax_medidas.md`](../data_warehouse/dax_medidas.md) | Documentação das medidas DAX, relacionamentos do modelo semântico e hierarquias para o Power BI. |
+| [`data_warehouse/medidas_powerbi.tmdl`](../data_warehouse/medidas_powerbi.tmdl) | Script TMDL validado no Power BI Desktop contendo as 33 medidas DAX formatadas em 4 pastas de exibição. |
 | [`dashboards/especificacao_dashboards_powerbi.md`](../dashboards/especificacao_dashboards_powerbi.md) | Projeto visual e analítico dos 5 dashboards obrigatórios da Etapa 3. |
+| [`dashboards/evolucao_tecnologias_bi.pbix`](../dashboards/evolucao_tecnologias_bi.pbix) | Arquivo final do Power BI Desktop (**28,49 MB**, modo *Importação*, 100% navegável offline) com os 5 dashboards implementados. |
+| [`apresentacoes/roteiro_apresentacao_etapa3.md`](../apresentacoes/roteiro_apresentacao_etapa3.md) | Roteiro de apresentação ao vivo explicando cada dashboard, cada gráfico, números reais e perguntas prováveis da banca. |
 
 ---
 
@@ -139,34 +142,47 @@ Todas as três fontes passam pela função `resolver_tecnologias()` em [`etl/con
 
 ---
 
-## 5. Etapa 3 — Camada Analítica, Power BI e Dashboards
+## 5. Etapa 3 — Camada Analítica, Power BI e Dashboards Implementados
 
-### 5.1. O que Já Foi Implementado para a Etapa 3
+### 5.1. Artefatos Implementados e Validados
 1. **DDL de Referência ([`data_warehouse/ddl_dw.sql`](../data_warehouse/ddl_dw.sql)):** documentação SQL limpa de toda a Constelação de Fatos.
-2. **Índices e Views Analíticas ([`data_warehouse/views_bi.sql`](../data_warehouse/views_bi.sql)):** aplicados automaticamente por `loader.py` (e validados nos bancos `dw_tecnologias` e `dw_tecnologias_SAMPLE`):
-   - **6 índices** nas colunas de junção/filtro das tabelas fato (especialmente `fato_mercado_sods`).
-   - **`vw_dim_ano`:** dimensão anual limpa (`ano`, `sk_tempo_anual`, `data_ano`).
-   - **`vw_mensal_gh_sede`:** cruzamento mensal 1:1 entre GitHub (humanos vs. bots) e SEDE com shares percentuais, razão interesse/produção e índice de atrito relativo.
-   - **`vw_tri_fonte_anual`:** visão consolidada anual das 3 fontes sem *fan-out*, incluindo salários ponderados por respondentes, crescimento YoY (`LAG`) e classificação automática de `estagio_ciclo_vida`.
-   - **`vw_mercado_geografia_sods`:** visão agregada por país × ano × tecnologia para renderização rápida de mapas no Power BI.
-   - **`vw_efeito_pos_llms`:** comparativo direto pré-LLM (`2021–2022`) vs. pós-LLM (`2024–2025`) entre queda de perguntas SEDE e atividade de código no GitHub.
-3. **Biblioteca de Medidas DAX ([`data_warehouse/dax_medidas.md`](../data_warehouse/dax_medidas.md)):** todas as fórmulas DAX prontas para colar na tabela `_Medidas` no Power BI Desktop, além do mapa de relacionamentos e hierarquias (`Hierarquia Tempo` e `Hierarquia Tecnologia`).
-4. **Projeto Completo dos 5 Dashboards ([`dashboards/especificacao_dashboards_powerbi.md`](../dashboards/especificacao_dashboards_powerbi.md)):** especificação página por página cobrindo todos os critérios obrigatórios do enunciado:
-   - **D1 — Panorama Geral & Evolução Temporal (2011–2025)**
-   - **D2 — Hype vs. Adoção Real (*Hype-to-Reality*)**
-   - **D3 — Atrito Técnico & Maturidade do Ecossistema**
-   - **D4 — Mercado de Trabalho, Geografia & Prêmio Salarial**
-   - **D5 — Ciclo de Vida Tecnológico & Efeito Pós-LLMs (2022–2025)**
+2. **Índices e Views Analíticas ([`data_warehouse/views_bi.sql`](../data_warehouse/views_bi.sql)):** aplicados automaticamente por `loader.py` e validados na base completa **`dw_tecnologias`** (57 tecnologias canônicas):
+   - **6 índices** nas colunas de junção/filtro das tabelas fato (especialmente `fato_mercado_sods`, com `4.164.519` registros).
+   - **`vw_dim_ano` (`15` registros):** dimensão anual limpa (`ano`, `sk_tempo_anual`, `data_ano`).
+   - **`vw_mensal_gh_sede` (`8.304` registros):** cruzamento mensal 1:1 entre GitHub (humanos vs. bots) e SEDE com shares percentuais, razão interesse/produção e índice de atrito relativo.
+   - **`vw_tri_fonte_anual` (`808` registros):** visão consolidada anual das 3 fontes sem *fan-out*, incluindo salários ponderados por respondentes, crescimento YoY (`LAG`) e classificação automática de `estagio_ciclo_vida`.
+   - **`vw_mercado_geografia_sods` (`148.785` registros):** visão agregada por país × ano × tecnologia para renderização rápida de mapas no Power BI.
+   - **`vw_efeito_pos_llms` (`57` registros):** comparativo direto pré-LLM (`2021–2022`) vs. pós-LLM (`2024–2025`) entre queda de perguntas SEDE e atividade de código no GitHub.
+3. **Modelo Semântico e Medidas DAX ([`data_warehouse/medidas_powerbi.tmdl`](../data_warehouse/medidas_powerbi.tmdl) e [`data_warehouse/dax_medidas.md`](../data_warehouse/dax_medidas.md)):**
+   - **33 medidas DAX** aplicadas diretamente via **Exibição TMDL** do Power BI Desktop na tabela `_Medidas` (organizadas em 4 pastas: `01 GitHub`, `02 SEDE`, `03 SODS`, `04 KPIs Compostos`), usando o prefixo nativo `'public ...'` das tabelas PostgreSQL.
+   - Relacionamentos em Constelação de Fatos (`1:*` direção única), coluna `Data Mes`, categoria geográfica `País/Região` em `dim_geografia[pais]` e hierarquias de *drill-down* **`Hierarquia Tempo`** (`ano → semestre → trimestre → nome_mes`) e **`Hierarquia Tecnologia`** (`categoria → nome_canonico`).
+4. **Arquivo Final do Power BI ([`dashboards/evolucao_tecnologias_bi.pbix`](../dashboards/evolucao_tecnologias_bi.pbix) — `28,49 MB`):**
+   - Conectado ao banco completo `dw_tecnologias` em modo **Importação** (compressão VertiPaq de **56,65 GB brutos → ~350 MB Postgres → 28,49 MB `.pbix`**, ~2.000× menor), permitindo abrir, filtrar, fazer *drill-down* e apresentar os 5 dashboards **100% offline** em qualquer máquina com Power BI Desktop.
+   - **5 páginas implementadas** conforme [`dashboards/especificacao_dashboards_powerbi.md`](../dashboards/especificacao_dashboards_powerbi.md):
+     1. **`1. Panorama Temporal`** — KPIs globais, evolução do share % de PRs (Top 8 linguagens com *drill-down* temporal), humanos vs. bots, dúvidas por categoria (*drill-down* tecnológico) e tabela executiva com barras de dados.
+     2. **`2. Hype vs. Adoção`** — Quadrante de dispersão (Uso Produtivo × Desejo com linha `Y = 1,0`), Top 10 Adoção/Desejo/Admiração (2024–2025), GitHub Interesse vs. Produção (barras 100%) e série histórica da razão Desejo/Uso (`2013–2025`).
+     3. **`3. Atrito e Maturidade`** — Ranking do Índice de Atrito Relativo (`Share % SEDE ÷ Share % PRs`), dispersão de maturidade de suporte (Tempo de Resposta × Taxa de Resolução), série temporal Resolução vs. Sem Resposta e tabela diagnóstica.
+     4. **`4. Mercado e Geografia`** — Mapa coroplético salarial por país, dispersão de Prêmio Salarial por Escassez (Adoção × Salário USD), Top 15 faixas salariais (`P25`/`Mediana`/`P75`) e colunas por `senioridade` com segmentação por `dev_type`.
+     5. **`5. Ciclo de Vida e Pós-LLMs`** — Gráfico de eixo duplo SEDE vs. GitHub com marco vertical em `2022` (ChatGPT), barras comparativas de variação pós-LLMs por linguagem, Mapa de Árvore (*Treemap*) do Ciclo de Vida 2025 e painel executivo de decisão.
+5. **Roteiro de Apresentação ([`apresentacoes/roteiro_apresentacao_etapa3.md`](../apresentacoes/roteiro_apresentacao_etapa3.md)):** guia estruturado para demonstração ao vivo dos 5 dashboards, explicando cada gráfico, interações e respostas a perguntas técnicas.
 
-### 5.2. O que Será Feito na Sequência (Roteiro de Execução no Power BI)
+### 5.2. Principais Resultados Analíticos Obtidos (Base Completa `dw_tecnologias`)
 
-| Fase | Atividade Pendente | Entregável Esperado |
-| :-: | :--- | :--- |
-| **1** | Garantir que o banco final `dw_tecnologias` esteja carregado com a base completa (`python -m etl.main` sobre `dados/raw/`), mantendo `dw_tecnologias_SAMPLE` para testes rápidos. | Instância PostgreSQL completa com 7 tabelas + 5 views populadas. |
-| **2** | Conectar o **Power BI Desktop** ao PostgreSQL (`127.0.0.1:5432/dw_tecnologias`) em modo **Importação**, validar relacionamentos (`1:*`), configurar a coluna `Data Mes` e criar as hierarquias de Tempo e Tecnologia. | Modelo semântico validado no Power BI. |
-| **3** | Criar a tabela `_Medidas` no Power BI Desktop e inserir as medidas DAX de [`data_warehouse/dax_medidas.md`](../data_warehouse/dax_medidas.md), validando os números contra consultas SQL diretas no PostgreSQL. | Camada de KPIs auditada e sem distorções de granularidade. |
-| **4** | Construir visualmente as **5 páginas de dashboard** conforme [`dashboards/especificacao_dashboards_powerbi.md`](../dashboards/especificacao_dashboards_powerbi.md), configurar segmentadores sincronizados, navegação entre páginas e categoria geográfica (`País/Região`) no mapa do Dashboard 4. | Arquivo final `dashboards/evolucao_tecnologias_bi.pbix`. |
-| **5** | Extrair a síntese dos principais resultados obtidos com os dashboards reais (tendências, rankings, anomalias e achados pós-LLMs) e preparar a demonstração interativa ao vivo da Entrega 3. | Relatório de resultados + slides finais em `apresentacoes/`. |
+| Dashboard | Principais Achados Empíricos (2011–2025) |
+| :--- | :--- |
+| **1. Panorama Temporal** | • **2.730.572** eventos humanos, **775.319** PRs humanos e **39.117** perguntas SEDE.<br>• **Virada no Share % de PRs (2015 → 2025):** em 2015 lideravam JavaScript (`19,5%`), Python (`13,7%`), Java (`12,0%`), Ruby (`9,9%`) e PHP (`9,8%`); em 2025 **TypeScript assume a liderança (`19,95%`)**, seguido de Python (`14,70%`), JavaScript (`12,70%`), HTML (`10,74%`), Java (`7,96%`) e Go (`5,18%`), com Ruby e PHP saindo do Top 8.<br>• **Explosão de Bots no GitHub:** participação automatizada salta de **`2,70%` (2018)** para **`24,62%` (2025)** — quase 1 em cada 4 eventos públicos. |
+| **2. Hype vs. Adoção** | • **Mais Admiradas (2024–2025):** **Rust (`77,3%`)**, Elixir (`71,4%`), **Docker (`70,5%`)**, **PostgreSQL (`70,0%`)**, Zig (`69,0%`), Clojure (`68,4%`), Kubernetes (`65,2%`) e TypeScript (`63,8%`).<br>• **Maior Tração/Hype (`Desejo ÷ Uso > 1,0`):** **Zig (`4,54×`)**, F# (`2,48×`), Elixir (`2,24×`), Erlang (`2,18×`), **Rust (`2,12×`)** e Go (`1,56×`) — contrastando com líderes consolidados como Docker (`40,0%` adoção | `0,80×`) e PostgreSQL (`34,3%` | `0,88×`). |
+| **3. Atrito e Maturidade** | • **Métricas globais SEDE:** `52,38%` de resolução (resposta aceita), `14,17%` sem resposta e mediana de **`39,47 min`** até resposta aceita.<br>• **Menor Atrito Relativo (`< 1,0`):** **Go (`0,08`)**, **TypeScript (`0,13`)**, Ruby (`0,27`), Kotlin (`0,46`), Shell/Bash (`0,51`) e JavaScript (`0,78`).<br>• **Maior Atrito Relativo (`> 1,0`):** R (`8,62`), Objective-C (`6,02`), C# (`2,99`), Docker (`2,47`) e Swift (`2,14`). *(Nota crítica: `SQL` apresenta índice extremo porque quase não figura como linguagem principal de repositório no GitHub Linguist.)* |
+| **4. Mercado e Geografia** | • **Prêmio Salarial por Escassez (USD/ano, 2021–2025):** linguagens de nicho/funcionais lideram o topo salarial com baixa oferta — **Erlang (`$123.541` | `0,87%` adoção)**, **Clojure (`$120.554` | `1,42%`)**, **OCaml (`$114.990` | `0,68%`)**, **Scala (`$114.346` | `2,37%`)**, **Terraform (`$114.208` | `8,55%`)** e **Elixir (`$113.910` | `1,94%`)**.<br>• **Liderança Geográfica (2021–2025):** Estados Unidos (`$147.251`), Suíça (`$121.159`), Israel (`$119.602`), Irlanda (`$110.670`), Singapura (`$103.460`) e Austrália (`$98.927`). |
+| **5. Ciclo de Vida e Pós-LLMs** | • **Desintermediação por IA (`2021–22` vs. `2024–25`):** perguntas no Stack Overflow caem **`-85,30%`**, enquanto eventos humanos no GitHub **crescem `+5,14%`**.<br>• **Divergência por linguagem:** **TypeScript** (`SEDE -83,1%` vs. `GH +43,1%`), **Python** (`-87,7%` vs. `+14,2%`) e **Go** (`-76,0%` vs. `+8,9%`) mantêm expansão de código; já **Ruby** (`-94,4%` vs. `-35,7%`) e **PHP** (`-86,8%` vs. `-16,0%`) caem nas duas bases (declínio estrutural).<br>• **Ciclo de Vida 2025:** 8 *Consolidadas em Expansão* (Python, Docker, PostgreSQL, TypeScript, AWS, React, C#, C++), 13 *Emergentes / Alta Tração* (Kubernetes, Go, Rust, Kotlin, Elixir, Zig, etc.), 9 *Legadas em Manutenção*, 18 *Nicho Estável* e 3 *Em Declínio* (PHP, Oracle, VB.NET). |
+
+### 5.3. Checklist Final de Entrega
+- [x] ETL modular reexecutável (`dados/raw/` → `dw_tecnologias` e `dados/sample/` → `dw_tecnologias_SAMPLE`).
+- [x] Constelação de Fatos carregada no PostgreSQL + 6 índices + 5 views analíticas BI (`views_bi.sql`).
+- [x] 33 medidas DAX versionadas em TMDL (`medidas_powerbi.tmdl`) e aplicadas no Power BI Desktop.
+- [x] 5 dashboards interativos concluídos e salvos em `dashboards/evolucao_tecnologias_bi.pbix` (28,49 MB, offline).
+- [x] Roteiro de apresentação ao vivo criado em `apresentacoes/roteiro_apresentacao_etapa3.md`.
+- [ ] Apresentação interativa final da Etapa 3 diretamente no Power BI Desktop.
 
 ---
 
@@ -189,4 +205,4 @@ python -m etl.main --views-only
 python -m etl.main --sample --views-only
 ```
 
-> **Nota sobre resultados da carga:** os números completos da carga de 56,65 GB estão registrados em [`documentacao/relatorio_ETL.md`](relatorio_ETL.md). Na validação com `--sample` (57 tecnologias canônicas), o pipeline gera 180 registros em `dim_tempo`, 57 em `dim_tecnologia`, 87 em `dim_geografia`, 444 em `dim_perfil_dev`, 342 em `fato_atividade_github`, 1.038 em `fato_interacao_sede`, 14.324 em `fato_mercado_sods`, além das 5 views analíticas (`vw_dim_ano`: 15; `vw_mensal_gh_sede`: 1.216; `vw_tri_fonte_anual`: 644; `vw_mercado_geografia_sods`: 8.576; `vw_efeito_pos_llms`: 57).
+> **Nota sobre volumes finais carregados (57 tecnologias canônicas):** na carga completa (`dw_tecnologias`), o banco possui `180` registros em `dim_tempo`, `57` em `dim_tecnologia`, `267` em `dim_geografia`, `6.947` em `dim_perfil_dev`, **`42.545`** em `fato_atividade_github`, **`5.784`** em `fato_interacao_sede` e **`4.164.519`** em `fato_mercado_sods`, além das 5 views (`vw_dim_ano`: 15; `vw_mensal_gh_sede`: 8.304; `vw_tri_fonte_anual`: 808; `vw_mercado_geografia_sods`: 148.785; `vw_efeito_pos_llms`: 57), compactados pelo Power BI em apenas **28,49 MB** no arquivo [`dashboards/evolucao_tecnologias_bi.pbix`](../dashboards/evolucao_tecnologias_bi.pbix). Na carga leve (`--sample`, `dw_tecnologias_SAMPLE`), o pipeline executa em ~6 segundos com 14.324 células SODS para validação rápida.
