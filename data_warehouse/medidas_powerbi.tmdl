@@ -171,11 +171,21 @@ createOrReplace
 			formatString: #,0
 			displayFolder: 03 SODS
 
-		measure 'SODS % Adocao' = DIVIDE([SODS Respondentes Uso], [SODS Base Respondentes Ano])
+		measure 'SODS % Adocao' =
+				IF(
+					HASONEVALUE('public dim_tecnologia'[nome_canonico]),
+					DIVIDE([SODS Respondentes Uso], [SODS Base Respondentes Ano]),
+					BLANK()
+				)
 			formatString: 0.0%
 			displayFolder: 03 SODS
 
-		measure 'SODS % Desejo' = DIVIDE([SODS Respondentes Desejo], [SODS Base Respondentes Ano])
+		measure 'SODS % Desejo' =
+				IF(
+					HASONEVALUE('public dim_tecnologia'[nome_canonico]),
+					DIVIDE([SODS Respondentes Desejo], [SODS Base Respondentes Ano]),
+					BLANK()
+				)
 			formatString: 0.0%
 			displayFolder: 03 SODS
 
@@ -323,3 +333,27 @@ createOrReplace
 					DIVIDE(PosLLM - PreLLM, PreLLM)
 			formatString: +0.0%;-0.0%;0.0%
 			displayFolder: 04 KPIs Compostos
+
+		measure 'DW Registros Fato GitHub' = COUNTROWS('public fato_atividade_github')
+			formatString: #,0
+			displayFolder: 05 Volumetria DW
+
+		measure 'DW Registros Fato SEDE' = COUNTROWS('public fato_interacao_sede')
+			formatString: #,0
+			displayFolder: 05 Volumetria DW
+
+		measure 'DW Registros Fato SODS' = COUNTROWS('public fato_mercado_sods')
+			formatString: #,0
+			displayFolder: 05 Volumetria DW
+
+		measure 'DW Total Registros Fatos' = [DW Registros Fato GitHub] + [DW Registros Fato SEDE] + [DW Registros Fato SODS]
+			formatString: #,0
+			displayFolder: 05 Volumetria DW
+
+		measure 'GH Eventos Total' = SUM('public fato_atividade_github'[qtd_eventos])
+			formatString: #,0
+			displayFolder: 05 Volumetria DW
+
+		measure 'SODS Total Interacoes Tech' = SUM('public fato_mercado_sods'[qtd_respondentes])
+			formatString: #,0
+			displayFolder: 05 Volumetria DW

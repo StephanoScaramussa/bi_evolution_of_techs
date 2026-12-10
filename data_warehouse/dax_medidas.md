@@ -210,12 +210,21 @@ SUMX(
 )
 
 -- % de Adoção na Survey (WorkedWith / Total de Respondentes do Ano)
+-- Protegida com HASONEVALUE para evitar somar >100% no total geral (um dev usa ~7,8 techs)
 SODS % Adocao =
-DIVIDE([SODS Respondentes Uso], [SODS Base Respondentes Ano])
+IF(
+    HASONEVALUE(dim_tecnologia[nome_canonico]),
+    DIVIDE([SODS Respondentes Uso], [SODS Base Respondentes Ano]),
+    BLANK()
+)
 
 -- % de Desejo Futuro (WantToWorkWith / Total de Respondentes do Ano)
 SODS % Desejo =
-DIVIDE([SODS Respondentes Desejo], [SODS Base Respondentes Ano])
+IF(
+    HASONEVALUE(dim_tecnologia[nome_canonico]),
+    DIVIDE([SODS Respondentes Desejo], [SODS Base Respondentes Ano]),
+    BLANK()
+)
 
 -- Índice de Aspiração / Razão Desejo vs. Uso (> 1,0 indica forte tração/hype)
 SODS Razao Desejo vs Uso =
@@ -360,4 +369,36 @@ VAR PosLLM =
     CALCULATE([GH Eventos Humanos], dim_tempo[ano] IN { 2024, 2025 }) / 2
 RETURN
     DIVIDE(PosLLM - PreLLM, PreLLM)
+```
+
+---
+
+## 5. Grupo: Volumetria e Total de Registros no DW (`05 Volumetria DW`)
+
+Permite auditar em tempo real quantos registros das tabelas fato (e ocorrências originais) sustentam cada gráfico e cartão conforme os filtros aplicados.
+
+```dax
+-- Registros (linhas agregadas) na tabela fato_atividade_github
+DW Registros Fato GitHub =
+COUNTROWS(fato_atividade_github)
+
+-- Registros (linhas agregadas) na tabela fato_interacao_sede
+DW Registros Fato SEDE =
+COUNTROWS(fato_interacao_sede)
+
+-- Registros (linhas agregadas) na tabela fato_mercado_sods
+DW Registros Fato SODS =
+COUNTROWS(fato_mercado_sods)
+
+-- Total consolidado de registros nas 3 tabelas fato do Data Warehouse (4.212.848 sem filtros)
+DW Total Registros Fatos =
+[DW Registros Fato GitHub] + [DW Registros Fato SEDE] + [DW Registros Fato SODS]
+
+-- Total bruto de eventos no GitHub (humanos + bots = 3.210.260)
+GH Eventos Total =
+SUM(fato_atividade_github[qtd_eventos])
+
+-- Total de marcações respondente x tecnologia no SODS (WorkedWith + WantToWorkWith + Admired)
+SODS Total Interacoes Tech =
+SUM(fato_mercado_sods[qtd_respondentes])
 ```
