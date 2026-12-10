@@ -1,0 +1,325 @@
+createOrReplace
+	ref table _Medidas
+
+		measure 'GH Eventos Humanos' =
+				CALCULATE(
+					SUM('public fato_atividade_github'[qtd_eventos]),
+					'public fato_atividade_github'[is_bot] = FALSE()
+				)
+			formatString: #,0
+			displayFolder: 01 GitHub
+
+		measure 'GH Eventos Bots' =
+				CALCULATE(
+					SUM('public fato_atividade_github'[qtd_eventos]),
+					'public fato_atividade_github'[is_bot] = TRUE()
+				)
+			formatString: #,0
+			displayFolder: 01 GitHub
+
+		measure 'GH % Eventos Bots' =
+				DIVIDE(
+					[GH Eventos Bots],
+					SUM('public fato_atividade_github'[qtd_eventos])
+				)
+			formatString: 0.0%
+			displayFolder: 01 GitHub
+
+		measure 'GH Pull Requests' =
+				CALCULATE(
+					SUM('public fato_atividade_github'[qtd_eventos]),
+					'public fato_atividade_github'[is_bot] = FALSE(),
+					'public fato_atividade_github'[event_type] = "PullRequestEvent"
+				)
+			formatString: #,0
+			displayFolder: 01 GitHub
+
+		measure 'GH Eventos Producao' =
+				CALCULATE(
+					SUM('public fato_atividade_github'[qtd_eventos]),
+					'public fato_atividade_github'[is_bot] = FALSE(),
+					'public fato_atividade_github'[event_type] IN { "PushEvent", "PullRequestEvent" }
+				)
+			formatString: #,0
+			displayFolder: 01 GitHub
+
+		measure 'GH Eventos Interesse' =
+				CALCULATE(
+					SUM('public fato_atividade_github'[qtd_eventos]),
+					'public fato_atividade_github'[is_bot] = FALSE(),
+					'public fato_atividade_github'[event_type] IN { "WatchEvent", "ForkEvent" }
+				)
+			formatString: #,0
+			displayFolder: 01 GitHub
+
+		measure 'GH Novos Repositorios' =
+				CALCULATE(
+					SUM('public fato_atividade_github'[qtd_novos_repos]),
+					'public fato_atividade_github'[is_bot] = FALSE()
+				)
+			formatString: #,0
+			displayFolder: 01 GitHub
+
+		measure 'GH Share % PRs' =
+				VAR PRsTech = [GH Pull Requests]
+				VAR PRsTotalPeriodo =
+					CALCULATE(
+						[GH Pull Requests],
+						ALLSELECTED('public dim_tecnologia')
+					)
+				RETURN
+					DIVIDE(PRsTech, PRsTotalPeriodo)
+			formatString: 0.0%
+			displayFolder: 01 GitHub
+
+		measure 'GH Razao Interesse vs Producao' =
+				IF(
+					SELECTEDVALUE('public dim_tecnologia'[disponivel_github], TRUE()) = TRUE(),
+					DIVIDE([GH Eventos Interesse], [GH Eventos Producao]),
+					BLANK()
+				)
+			formatString: 0.00
+			displayFolder: 01 GitHub
+
+		measure 'SEDE Perguntas' = SUM('public fato_interacao_sede'[qtd_perguntas])
+			formatString: #,0
+			displayFolder: 02 SEDE
+
+		measure 'SEDE Share % Perguntas' =
+				VAR PergTech = [SEDE Perguntas]
+				VAR PergTotal =
+					CALCULATE(
+						[SEDE Perguntas],
+						ALLSELECTED('public dim_tecnologia')
+					)
+				RETURN
+					DIVIDE(PergTech, PergTotal)
+			formatString: 0.0%
+			displayFolder: 02 SEDE
+
+		measure 'SEDE Taxa Resolucao %' =
+				DIVIDE(
+					SUMX(
+						'public fato_interacao_sede',
+						'public fato_interacao_sede'[taxa_resolucao] * 'public fato_interacao_sede'[qtd_perguntas]
+					),
+					[SEDE Perguntas]
+				) / 100
+			formatString: 0.0%
+			displayFolder: 02 SEDE
+
+		measure 'SEDE Taxa Sem Resposta %' =
+				DIVIDE(
+					SUMX(
+						'public fato_interacao_sede',
+						'public fato_interacao_sede'[taxa_sem_resposta] * 'public fato_interacao_sede'[qtd_perguntas]
+					),
+					[SEDE Perguntas]
+				) / 100
+			formatString: 0.0%
+			displayFolder: 02 SEDE
+
+		measure 'SEDE Mediana Tempo Resposta (min)' = MEDIAN('public fato_interacao_sede'[mediana_tempo_resposta_min])
+			formatString: #,0.0
+			displayFolder: 02 SEDE
+
+		measure 'SEDE Score Medio' =
+				DIVIDE(
+					SUMX(
+						'public fato_interacao_sede',
+						'public fato_interacao_sede'[score_medio] * 'public fato_interacao_sede'[qtd_perguntas]
+					),
+					[SEDE Perguntas]
+				)
+			formatString: 0.00
+			displayFolder: 02 SEDE
+
+		measure 'SODS Respondentes Uso' =
+				CALCULATE(
+					SUM('public fato_mercado_sods'[qtd_respondentes]),
+					'public fato_mercado_sods'[tipo_relacao] = "WorkedWith"
+				)
+			formatString: #,0
+			displayFolder: 03 SODS
+
+		measure 'SODS Respondentes Desejo' =
+				CALCULATE(
+					SUM('public fato_mercado_sods'[qtd_respondentes]),
+					'public fato_mercado_sods'[tipo_relacao] = "WantToWorkWith"
+				)
+			formatString: #,0
+			displayFolder: 03 SODS
+
+		measure 'SODS Respondentes Admiracao' =
+				CALCULATE(
+					SUM('public fato_mercado_sods'[qtd_respondentes]),
+					'public fato_mercado_sods'[tipo_relacao] = "Admired"
+				)
+			formatString: #,0
+			displayFolder: 03 SODS
+
+		measure 'SODS Base Respondentes Ano' =
+				SUMX(
+					VALUES('public dim_tempo'[ano]),
+					CALCULATE(
+						MAX('public fato_mercado_sods'[total_respondentes_ano]),
+						ALL('public dim_tecnologia'),
+						ALL('public dim_geografia'),
+						ALL('public dim_perfil_dev')
+					)
+				)
+			formatString: #,0
+			displayFolder: 03 SODS
+
+		measure 'SODS % Adocao' = DIVIDE([SODS Respondentes Uso], [SODS Base Respondentes Ano])
+			formatString: 0.0%
+			displayFolder: 03 SODS
+
+		measure 'SODS % Desejo' = DIVIDE([SODS Respondentes Desejo], [SODS Base Respondentes Ano])
+			formatString: 0.0%
+			displayFolder: 03 SODS
+
+		measure 'SODS Razao Desejo vs Uso' = DIVIDE([SODS Respondentes Desejo], [SODS Respondentes Uso])
+			formatString: 0.00
+			displayFolder: 03 SODS
+
+		measure 'SODS Taxa Admiracao %' = DIVIDE([SODS Respondentes Admiracao], [SODS Respondentes Uso])
+			formatString: 0.0%
+			displayFolder: 03 SODS
+
+		measure 'SODS Salario Mediano USD' =
+				VAR Numerador =
+					CALCULATE(
+						SUMX(
+							FILTER('public fato_mercado_sods', NOT ISBLANK('public fato_mercado_sods'[mediana_salario_usd])),
+							'public fato_mercado_sods'[mediana_salario_usd] * 'public fato_mercado_sods'[qtd_respondentes]
+						),
+						'public fato_mercado_sods'[tipo_relacao] = "WorkedWith"
+					)
+				VAR Denominador =
+					CALCULATE(
+						SUMX(
+							FILTER('public fato_mercado_sods', NOT ISBLANK('public fato_mercado_sods'[mediana_salario_usd])),
+							'public fato_mercado_sods'[qtd_respondentes]
+						),
+						'public fato_mercado_sods'[tipo_relacao] = "WorkedWith"
+					)
+				RETURN
+					DIVIDE(Numerador, Denominador)
+			formatString: \$#,0;(\$#,0);\$#,0
+			displayFolder: 03 SODS
+
+		measure 'SODS Salario P25 USD' =
+				VAR Numerador =
+					CALCULATE(
+						SUMX(
+							FILTER('public fato_mercado_sods', NOT ISBLANK('public fato_mercado_sods'[p25_salario_usd])),
+							'public fato_mercado_sods'[p25_salario_usd] * 'public fato_mercado_sods'[qtd_respondentes]
+						),
+						'public fato_mercado_sods'[tipo_relacao] = "WorkedWith"
+					)
+				VAR Denominador =
+					CALCULATE(
+						SUMX(
+							FILTER('public fato_mercado_sods', NOT ISBLANK('public fato_mercado_sods'[p25_salario_usd])),
+							'public fato_mercado_sods'[qtd_respondentes]
+						),
+						'public fato_mercado_sods'[tipo_relacao] = "WorkedWith"
+					)
+				RETURN
+					DIVIDE(Numerador, Denominador)
+			formatString: \$#,0;(\$#,0);\$#,0
+			displayFolder: 03 SODS
+
+		measure 'SODS Salario P75 USD' =
+				VAR Numerador =
+					CALCULATE(
+						SUMX(
+							FILTER('public fato_mercado_sods', NOT ISBLANK('public fato_mercado_sods'[p75_salario_usd])),
+							'public fato_mercado_sods'[p75_salario_usd] * 'public fato_mercado_sods'[qtd_respondentes]
+						),
+						'public fato_mercado_sods'[tipo_relacao] = "WorkedWith"
+					)
+				VAR Denominador =
+					CALCULATE(
+						SUMX(
+							FILTER('public fato_mercado_sods', NOT ISBLANK('public fato_mercado_sods'[p75_salario_usd])),
+							'public fato_mercado_sods'[qtd_respondentes]
+						),
+						'public fato_mercado_sods'[tipo_relacao] = "WorkedWith"
+					)
+				RETURN
+					DIVIDE(Numerador, Denominador)
+			formatString: \$#,0;(\$#,0);\$#,0
+			displayFolder: 03 SODS
+
+		measure 'SODS Amplitude Salarial IQR' = [SODS Salario P75 USD] - [SODS Salario P25 USD]
+			formatString: \$#,0;(\$#,0);\$#,0
+			displayFolder: 03 SODS
+
+		measure 'KPI Indice Atrito Relativo' =
+				IF(
+					SELECTEDVALUE('public dim_tecnologia'[disponivel_github], FALSE()) = TRUE(),
+					DIVIDE([SEDE Share % Perguntas], [GH Share % PRs]),
+					BLANK()
+				)
+			formatString: 0.00
+			displayFolder: 04 KPIs Compostos
+
+		measure 'KPI Premio Salarial vs Mercado %' =
+				VAR SalarioTech = [SODS Salario Mediano USD]
+				VAR SalarioMercado =
+					CALCULATE(
+						[SODS Salario Mediano USD],
+						ALLSELECTED('public dim_tecnologia')
+					)
+				RETURN
+					DIVIDE(SalarioTech - SalarioMercado, SalarioMercado)
+			formatString: +0.0%;-0.0%;0.0%
+			displayFolder: 04 KPIs Compostos
+
+		measure 'KPI GH PRs YoY %' =
+				VAR AnoAtual = MAX('public dim_tempo'[ano])
+				VAR PRsAtual = [GH Pull Requests]
+				VAR PRsAnterior =
+					CALCULATE(
+						[GH Pull Requests],
+						FILTER(ALL('public dim_tempo'), 'public dim_tempo'[ano] = AnoAtual - 1)
+					)
+				RETURN
+					DIVIDE(PRsAtual - PRsAnterior, PRsAnterior)
+			formatString: +0.0%;-0.0%;0.0%
+			displayFolder: 04 KPIs Compostos
+
+		measure 'KPI GH Novos Repos YoY %' =
+				VAR AnoAtual = MAX('public dim_tempo'[ano])
+				VAR ReposAtual = [GH Novos Repositorios]
+				VAR ReposAnterior =
+					CALCULATE(
+						[GH Novos Repositorios],
+						FILTER(ALL('public dim_tempo'), 'public dim_tempo'[ano] = AnoAtual - 1)
+					)
+				RETURN
+					DIVIDE(ReposAtual - ReposAnterior, ReposAnterior)
+			formatString: +0.0%;-0.0%;0.0%
+			displayFolder: 04 KPIs Compostos
+
+		measure 'KPI Variacao SEDE Pos-LLMs %' =
+				VAR PreLLM =
+					CALCULATE([SEDE Perguntas], 'public dim_tempo'[ano] IN { 2021, 2022 }) / 2
+				VAR PosLLM =
+					CALCULATE([SEDE Perguntas], 'public dim_tempo'[ano] IN { 2024, 2025 }) / 2
+				RETURN
+					DIVIDE(PosLLM - PreLLM, PreLLM)
+			formatString: +0.0%;-0.0%;0.0%
+			displayFolder: 04 KPIs Compostos
+
+		measure 'KPI Variacao GH Pos-LLMs %' =
+				VAR PreLLM =
+					CALCULATE([GH Eventos Humanos], 'public dim_tempo'[ano] IN { 2021, 2022 }) / 2
+				VAR PosLLM =
+					CALCULATE([GH Eventos Humanos], 'public dim_tempo'[ano] IN { 2024, 2025 }) / 2
+				RETURN
+					DIVIDE(PosLLM - PreLLM, PreLLM)
+			formatString: +0.0%;-0.0%;0.0%
+			displayFolder: 04 KPIs Compostos
