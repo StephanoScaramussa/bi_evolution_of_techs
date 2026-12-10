@@ -3,7 +3,7 @@
 - **Disciplina:** COM11075 – Tópicos Especiais em BD II (UFES)
 - **Projeto:** Evolução e Valorização das Tecnologias no Desenvolvimento de Software (2011–2025)
 - **Autores:** Pedro Alonso e Stephano Scaramussa
-- **Ferramenta de BI:** Power BI Desktop — [`dashboards/evolucao_tecnologias_bi.pbix`](../dashboards/evolucao_tecnologias_bi.pbix) (**28,49 MB**, modo *Importação*, 100% navegável offline)
+- **Ferramenta de BI:** Power BI Desktop — [`dashboards/evolucao_tecnologias_bi.pbix`](../dashboards/evolucao_tecnologias_bi.pbix) (**28,5 MB**, modo *Importação*, 100% navegável offline, **6 dashboards**)
 - **Tempo sugerido de apresentação:** 12 a 15 minutos (demonstração ao vivo diretamente no Power BI)
 
 ---
@@ -17,7 +17,7 @@ Antes de navegar pelos gráficos, contextualize rapidamente a arquitetura final 
    - **SEDE / Stack Overflow** (mensal, exatamente na mesma janela dia 15 às 14h UTC): dúvidas técnicas e maturidade de suporte.
    - **Stack Overflow Developer Survey — SODS** (anual, 2011–2025): adoção declarada, desejo, admiração, geografia, senioridade e salários em USD.
 2. **Compressão e Engenharia de Dados:**
-   - **56,65 GB brutos** → ETL modular em Python (57 tecnologias canônicas em `tech_synonyms.json`) → **PostgreSQL (`dw_tecnologias`)** em **Constelação de Fatos** (`180` meses, `57` tecnologias, `267` países, `6.947` perfis, `42.545` linhas GH, `5.784` linhas SEDE e **`4.164.519` células SODS**) → **6 índices + 5 views SQL** (`views_bi.sql`) → **Power BI Desktop** com **33 medidas DAX** (versionadas em `medidas_powerbi.tmdl`) em apenas **28,49 MB** (compressão total de ~2.000×).
+   - **56,65 GB brutos** → ETL modular em Python (57 tecnologias canônicas em `tech_synonyms.json`) → **PostgreSQL (`dw_tecnologias`)** em **Constelação de Fatos** (`180` meses, `57` tecnologias, `267` países, `6.947` perfis, `42.545` linhas GH, `5.784` linhas SEDE e **`4.164.519` células SODS** — **`4.212.848` registros totais nas fatos**) → **6 índices + 5 views SQL** (`views_bi.sql`) → **Power BI Desktop** com **39 medidas DAX** (versionadas em `medidas_powerbi.tmdl`) em apenas **28,5 MB** (compressão total de ~2.000×).
 3. **Diferencial Arquitetural:**
    - Preservação das granularidades naturais (**mensal** em GH × SEDE e **anual** via âncora `YYYY01` no SODS), evitando *fan-out* (multiplicação 12×) e protegendo indicadores com a flag `disponivel_github`.
 
@@ -134,10 +134,27 @@ Antes de navegar pelos gráficos, contextualize rapidamente a arquitetura final 
 
 ---
 
-## 6. Encerramento & Perguntas Prováveis da Banca
+## 6. Dashboard 6 — `6. Volumetria do DW` (~1,5 min)
+
+**Pergunta de negócio / Auditoria:** *Qual é o volume exato de registros carregados em cada tabela fato do Data Warehouse, como eles se distribuem ao longo do tempo e das categorias, e como o contador reage aos filtros?*
+
+### O que destacar em cada elemento:
+- **Cartões de KPI (topo):** exibem diretamente o total de registros auditáveis no DW: **`4.212.848`** registros nas 3 fatos (`4.164.519` SODS + `42.545` GitHub + `5.784` SEDE) e **`872.667`** respondentes acumulados na Survey.
+- **Gráfico 1 — Colunas Clusterizadas: *Total de Registros por Ano — Fato Mercado (SODS)*:**
+  - **O que falar:** mostra com rótulos de dados a evolução anual do número de células agregadas no DW (acompanhando o crescimento de respondentes e da variedade de perfis/países entre 2011 e 2025).
+- **Gráfico 2 — Colunas Empilhadas: *Total de Registros Mensais por Ano — Fatos GitHub + SEDE*:**
+  - **O que falar:** exibe com rótulos de total a cobertura contínua mensal das duas fontes espelhadas (`dia 15, 14h UTC`), com *drill-down* na `Hierarquia Tempo`.
+- **Gráfico 3 — Barras: *Total de Registros no DW por Categoria Tecnológica*:**
+  - **O que falar:** mostra a concentração de registros por categoria (`Linguagem`, `Banco de Dados`, `Framework Web`, `Cloud / DevOps`, `Runtime / Web`, `Dados / Streaming`), com *drill-down* até cada tecnologia.
+- **Gráfico 4 — Tabela: *Auditoria de Volumetria por Tecnologia (Registros DW & Ocorrências)*:**
+  - **O que falar:** apontar diretamente para a linha de **Total** no rodapé — **`4.212.848`** (`4.164.519` + `42.545` + `5.784`), **`3.210.260`** eventos GitHub totais e **`39.117`** perguntas SEDE — provando conciliação exata com `SELECT COUNT(*)` do PostgreSQL, zero perda na carga e zero *fan-out*. Destacar os maiores volumes individuais: JavaScript (`200.750`), Python (`187.336`), SQL (`177.728`), HTML (`152.854`), CSS (`152.315`) e Java (`140.233`).
+
+---
+
+## 7. Encerramento & Perguntas Prováveis da Banca
 
 ### Fechamento (~1 min)
-- Recapitular que o projeto entrega uma arquitetura completa e reprodutível de BI: **ETL reexecutável** (`raw` e `--sample`), **DW em Constelação de Fatos** no PostgreSQL com índices e views analíticas, **modelo semântico versionado em TMDL/DAX** e **5 dashboards interativos** respondendo às 11 KPIs definidas.
+- Recapitular que o projeto entrega uma arquitetura completa e reprodutível de BI: **ETL reexecutável** (`raw` e `--sample`), **DW em Constelação de Fatos** no PostgreSQL com índices e views analíticas, **modelo semântico versionado em TMDL/DAX (39 medidas)** e **6 dashboards interativos** respondendo às 12 KPIs definidas (incluindo auditoria completa de volumetria).
 
 ### Perguntas prováveis do professor (e respostas curtas)
 1. **"Como vocês juntaram dados mensais (GitHub/SEDE) com dados anuais (SODS) sem duplicar somas?"**

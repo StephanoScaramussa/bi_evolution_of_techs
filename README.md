@@ -10,7 +10,7 @@ O ecossistema de desenvolvimento de software passa por transformações contínu
 
 - **Problema de negócio:** Compreender como diferentes tecnologias evoluem em termos de adoção pela comunidade, intensidade de uso em projetos públicos, atrito técnico e valorização profissional no mercado de trabalho ao longo do tempo.
 - **Objetivo analítico:** Construir um Data Warehouse e painéis de Business Intelligence cobrindo o histórico de **2011 a 2025**, integrando sinais contínuos mensais de atividade de código (GH Archive) e dúvidas técnicas (SEDE) com indicadores anuais de adoção, desejo e remuneração de desenvolvedores (Stack Overflow Developer Survey).
-- **Tecnologias empregadas:** Python 3 (`pandas`, `numpy`, `SQLAlchemy`, `psycopg2-binary`), **PostgreSQL** (Data Warehouse em Constelação de Fatos + índices + views analíticas SQL) e **Power BI Desktop** (modelagem dimensional, DAX e 5 dashboards interativos).
+- **Tecnologias empregadas:** Python 3 (`pandas`, `numpy`, `SQLAlchemy`, `psycopg2-binary`), **PostgreSQL** (Data Warehouse em Constelação de Fatos + índices + views analíticas SQL) e **Power BI Desktop** (modelagem dimensional, 39 medidas DAX/TMDL e 6 dashboards interativos).
 
 > Para uma visão consolidada ponta a ponta do projeto (Etapas 1, 2 e 3), consulte [`documentacao/documentacao_completa.md`](documentacao/documentacao_completa.md).
 
@@ -142,6 +142,7 @@ Os indicadores abaixo orientam a camada semântica ([`data_warehouse/views_bi.sq
 | **9** | **Prêmio Salarial por Escassez** | Quais tecnologias pagam acima da mediana de mercado devido à baixa oferta de especialistas? | SODS + GH Archive | `(Salario_Mediano_Tech - Salario_Mediano_Mercado) / Salario_Mediano_Mercado` cruzado com `% Adoção` | D4 |
 | **10** | **Crescimento YoY e Estágio do Ciclo de Vida** | Quais tecnologias são emergentes, consolidadas, legadas em manutenção ou em declínio? | GH Archive + SEDE + SODS | Variação YoY de `PullRequestEvent`, `qtd_novos_repos` e `% Adoção` combinada à `Razão Desejo/Uso` | D5 |
 | **11** | **Efeito Pós-LLMs (2022 → 2025)** | Como a adoção de LLMs impactou as dúvidas no Stack Overflow em comparação à atividade de código no GitHub? | SEDE + GH Archive | Contraste da variação % média pré-LLM (`2021–2022`) vs. pós-LLM (`2024–2025`) em perguntas SEDE vs. eventos humanos no GitHub | D5 |
+| **12** | **Volumetria & Auditoria de Registros no DW** | Quantos registros das tabelas fato sustentam cada visão analítica e como esse total reage aos filtros? | GH Archive + SEDE + SODS | `COUNTROWS()` por tabela fato (`DW Total Registros Fatos` = `4.212.848`), `GH Eventos Total` (`3.210.260`) e `SODS Base Respondentes Ano` (`872.667`) | D6 |
 
 ---
 
@@ -155,15 +156,16 @@ A camada de BI conecta o **Power BI Desktop** (modo **Importação**) diretament
 - `vw_mercado_geografia_sods` — Agregação por país, ano e tecnologia para mapas geográficos e salários.
 - `vw_efeito_pos_llms` — Comparativo pré-IA (`2021–2022`) vs. pós-IA (`2024–2025`) por tecnologia.
 
-### Dashboards Implementados no Power BI ([`dashboards/evolucao_tecnologias_bi.pbix`](dashboards/evolucao_tecnologias_bi.pbix) — 28,49 MB)
+### Dashboards Implementados no Power BI ([`dashboards/evolucao_tecnologias_bi.pbix`](dashboards/evolucao_tecnologias_bi.pbix) — 28,5 MB)
 
-Todos os **5 dashboards interativos** estão prontos em modo **Importação** (100% navegáveis offline no Power BI Desktop, sem necessidade de PostgreSQL ou dos 56 GB brutos na máquina de apresentação), detalhados em [`dashboards/especificacao_dashboards_powerbi.md`](dashboards/especificacao_dashboards_powerbi.md) e com roteiro de apresentação ao vivo em [`apresentacoes/roteiro_apresentacao_etapa3.md`](apresentacoes/roteiro_apresentacao_etapa3.md):
+Todos os **6 dashboards interativos** estão prontos em modo **Importação** (100% navegáveis offline no Power BI Desktop, sem necessidade de PostgreSQL ou dos 56 GB brutos na máquina de apresentação), detalhados em [`dashboards/especificacao_dashboards_powerbi.md`](dashboards/especificacao_dashboards_powerbi.md) e com roteiro de apresentação ao vivo em [`apresentacoes/roteiro_apresentacao_etapa3.md`](apresentacoes/roteiro_apresentacao_etapa3.md):
 
 1. **`1. Panorama Temporal`:** séries temporais (2011–2025) com *drill-down* (`Ano → Semestre → Trimestre → Mês`), ascensão de TypeScript/Python, automação de bots (`2,7%` em 2018 → `24,6%` em 2025) e comparação por categoria (`Categoria → Tecnologia`).
 2. **`2. Hype vs. Adoção`:** quadrante de dispersão Desejo × Uso Real (`Y = 1,0`), Top 10 Admiração (`Rust 77,3%`, `Elixir 71,4%`, `Docker 70,5%`, `PostgreSQL 70,0%`), GitHub Interesse vs. Produção e série histórica `2013–2025`.
 3. **`3. Atrito e Maturidade`:** ranking de Atrito Relativo (`Go 0,08` e `TypeScript 0,13` entre os menores atritos), dispersão Tempo de Resposta × Taxa de Resolução (`52,4%` resolução global; mediana `39,5 min`) e séries de abandono.
 4. **`4. Mercado e Geografia`:** mapa coroplético salarial por país (`EUA $147k`, `Suíça $121k`, `Israel $120k`), dispersão de Prêmio por Escassez (`Erlang $123,5k`, `Clojure $120,6k`, `Scala $114,3k`, `Terraform $114,2k`), faixas `P25`/`Mediana`/`P75` e segmentação por `senioridade`/`dev_type`.
 5. **`5. Ciclo de Vida e Pós-LLMs`:** contraste empírico pré vs. pós-ChatGPT (`SEDE -85,3%` vs. `GH Humanos +5,1%`, com linha em `2022`), variação por linguagem, Mapa de Árvore do Ciclo de Vida 2025 e painel executivo de decisão.
+6. **`6. Volumetria do DW`:** auditoria transparente do total de registros em todas as visualizações (`4.212.848` registros nas 3 tabelas fato, `3.210.260` eventos GitHub totais, `39.117` perguntas SEDE e `872.667` respondentes), com evolução temporal, distribuição por categoria e tabela conciliada 100% com o PostgreSQL.
 
 ---
 
@@ -207,15 +209,15 @@ Todos os **5 dashboards interativos** estão prontos em modo **Importação** (1
 ```text
 ./
 ├── apresentacoes/
-│   └── roteiro_apresentacao_etapa3.md      # Roteiro de apresentação ao vivo (5 dashboards + gráficos)
+│   └── roteiro_apresentacao_etapa3.md      # Roteiro de apresentação ao vivo (6 dashboards + gráficos)
 ├── dashboards/
-│   ├── evolucao_tecnologias_bi.pbix        # Relatório final Power BI Desktop (28,49 MB, offline, 5 painéis)
-│   └── especificacao_dashboards_powerbi.md # Projeto completo dos 5 dashboards Power BI (Etapa 3)
+│   ├── evolucao_tecnologias_bi.pbix        # Relatório final Power BI Desktop (28,5 MB, offline, 6 painéis)
+│   └── especificacao_dashboards_powerbi.md # Projeto completo dos 6 dashboards Power BI (Etapa 3)
 ├── data_warehouse/
 │   ├── ddl_dw.sql               # DDL de referência da Constelação de Fatos (PostgreSQL)
 │   ├── views_bi.sql             # 6 índices analíticos + 5 views SQL prontas para Power BI
 │   ├── dax_medidas.md           # Documentação da biblioteca DAX e modelo semântico
-│   └── medidas_powerbi.tmdl     # Script TMDL com 33 medidas DAX prontas para o Power BI Desktop
+│   └── medidas_powerbi.tmdl     # Script TMDL com 39 medidas DAX prontas para o Power BI Desktop
 ├── dados/
 │   ├── raw/                     # [LOCAL - IGNORADO NO GIT] Datasets brutos completos (56,65 GB)
 │   ├── sample/                  # [VERSIONADO NO GIT] Amostras estratificadas (~3,2 MB, 100% das colunas)

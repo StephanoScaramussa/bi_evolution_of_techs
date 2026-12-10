@@ -1,11 +1,11 @@
 # Especificação dos Dashboards — Power BI (Etapa 3)
 
-Este documento detalha o projeto visual, analítico e interativo dos **5 dashboards** construídos no **Power BI Desktop** sobre o Data Warehouse PostgreSQL (`dw_tecnologias`), atendendo integralmente aos critérios da **Etapa 3** da disciplina **COM11075 – Tópicos Especiais em BD II (UFES)**.
+Este documento detalha o projeto visual, analítico e interativo dos **6 dashboards** construídos no **Power BI Desktop** sobre o Data Warehouse PostgreSQL (`dw_tecnologias`), superando o mínimo de 5 painéis exigido na **Etapa 3** da disciplina **COM11075 – Tópicos Especiais em BD II (UFES)**.
 
-- **Arquivo de entrega previsto:** `dashboards/evolucao_tecnologias_bi.pbix`
+- **Arquivo entregue:** `dashboards/evolucao_tecnologias_bi.pbix` (**28,5 MB**, modo *Importação*, 100% offline)
 - **Fonte de dados:** PostgreSQL `127.0.0.1:5432/dw_tecnologias` (modo **Importação** para performance instantânea e portabilidade na apresentação)
 - **Camada SQL de apoio:** [`data_warehouse/views_bi.sql`](../data_warehouse/views_bi.sql)
-- **Biblioteca DAX:** [`data_warehouse/dax_medidas.md`](../data_warehouse/dax_medidas.md)
+- **Biblioteca DAX / TMDL:** [`data_warehouse/dax_medidas.md`](../data_warehouse/dax_medidas.md) e [`data_warehouse/medidas_powerbi.tmdl`](../data_warehouse/medidas_powerbi.tmdl)
 
 ---
 
@@ -13,7 +13,7 @@ Este documento detalha o projeto visual, analítico e interativo dos **5 dashboa
 
 | Requisito Obrigatório (Enunciado) | Como é Atendido nos Dashboards |
 | :--- | :--- |
-| **Mínimo de 5 dashboards** | 5 páginas temáticas integradas com navegação por botões/abas no cabeçalho. |
+| **Mínimo de 5 dashboards** | **6 páginas temáticas** integradas (5 analíticas + 1 dedicada à auditoria/volumetria de registros do DW) com navegação por botões/abas. |
 | **Análise temporal** | Séries mensais (2011–2025, 180 meses) no Dashboard 1 e 3; séries anuais YoY nos Dashboards 1, 2 e 5. |
 | **Comparação entre categorias** | Comparativo entre `Linguagem`, `Framework Web`, `Banco de Dados`, `Cloud / DevOps`, `Runtime / Web` e `Dados / Streaming`. |
 | **Identificação de tendências** | Linhas de tendência, crescimento YoY de PRs/novos repos e contraste pré vs. pós-LLMs (Dashboard 5). |
@@ -136,3 +136,22 @@ Este documento detalha o projeto visual, analítico e interativo dos **5 dashboa
   2. **Gráfico de Barras Divergentes (`vw_efeito_pos_llms`):** Comparação direta entre `variacao_sede_pct` (negativa) e `variacao_gh_eventos_pct` por tecnologia — demonstrando empiricamente a desintermediação de dúvidas por LLMs.
   3. **Treemap ou Matriz de Ciclo de Vida (`vw_tri_fonte_anual`):** Agrupamento das tecnologias por `estagio_ciclo_vida` (`Emergente / Alta Tração`, `Consolidada em Expansão`, `Legada em Manutenção`, `Nicho Estável`, `Em Declínio / Nicho Legado`), com detalhamento de `gh_pr_yoy_pct`, `gh_novos_repos_yoy_pct` e `sods_adocao_yoy_pp`.
   4. **Tabela de Decisão Estratégica:** Consolidação final por tecnologia (Adoção Atual, Crescimento YoY, Salário Mediano USD, Atrito Relativo, Estágio do Ciclo de Vida) para apoiar recomendações de carreira e stack corporativa.
+
+---
+
+## Dashboard 6 — Auditoria & Volumetria do Data Warehouse (`6. Volumetria do DW`)
+
+- **Objetivo Analítico / Pergunta de Negócio:** *Quantos registros das tabelas fato sustentam cada visão analítica, como esse volume se distribui por ano e categoria, e há conciliação exata com o PostgreSQL?*
+- **Fontes/Medidas:** pasta `05 Volumetria DW` (`DW Total Registros Fatos`, `DW Registros Fato SODS`, `DW Registros Fato GitHub`, `DW Registros Fato SEDE`, `GH Eventos Total`, `SODS Total Interacoes Tech`) + `SODS Base Respondentes Ano` + `SEDE Perguntas`.
+- **Segmentadores:** `public dim_tempo[ano]` (`2011`–`2025`), `public dim_tecnologia[categoria]` e `public dim_tecnologia[disponivel_github]`.
+- **Cartões de KPI (topo — 5 cartões):**
+  1. `DW Total Registros Fatos` (`4.212.848`)
+  2. `DW Registros Fato SODS` (`4.164.519`)
+  3. `DW Registros Fato GitHub` (`42.545`)
+  4. `DW Registros Fato SEDE` (`5.784`)
+  5. `SODS Base Respondentes Ano` (`872.667`)
+- **Visuais Principais (todos com Rótulos de Dados / Totais ativados):**
+  1. **Gráfico de Colunas Clusterizadas:** `DW Registros Fato SODS` por `ano`.
+  2. **Gráfico de Colunas Empilhadas (com *drill-down* na `Hierarquia Tempo`):** `DW Registros Fato GitHub` + `DW Registros Fato SEDE` por período.
+  3. **Gráfico de Barras Clusterizadas (com *drill-down* na `Hierarquia Tecnologia`):** `DW Total Registros Fatos` por `categoria` → `nome_canonico`.
+  4. **Tabela de Auditoria com Totais Ativados:** Tecnologia, Categoria, `DW Total Registros Fatos` (com barras de dados), `DW Registros Fato SODS`, `DW Registros Fato GitHub`, `DW Registros Fato SEDE`, `GH Eventos Total` e `SEDE Perguntas` — conciliando no último dígito com `SELECT COUNT(*)` do PostgreSQL.
