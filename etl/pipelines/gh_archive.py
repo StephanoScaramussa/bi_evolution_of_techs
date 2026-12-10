@@ -23,9 +23,11 @@ def as_dict(val) -> dict:
 
 
 def listar_arquivos_github() -> list[str]:
-    return sorted(
-        glob.glob(str(PASTA_GITHUB / "*.json")) + glob.glob(str(PASTA_GITHUB / "*.json.gz"))
-    )
+    """Evita ler duplicado quando .json e .json.gz coexistem na mesma pasta."""
+    jsons = sorted(glob.glob(str(PASTA_GITHUB / "*.json")))
+    if jsons:
+        return jsons
+    return sorted(glob.glob(str(PASTA_GITHUB / "*.json.gz")))
 
 
 def _extrair_campos_evento(ev: dict) -> dict | None:
@@ -101,32 +103,47 @@ def _extrair_campos_evento(ev: dict) -> dict | None:
 
 
 def construir_registry_linguagens(arquivos: list[str]) -> tuple[dict, dict]:
-    """Passe 1: Varre os arquivos para mapear repo_id e repo_name -> language canônica."""
+    """Passe 1: Varre os arquivos para mapear repo_id e repo_name -> language canônica (com cache)."""
+    cache_path = PASTA_STAGING / "repo_language_registry.json"
+    if cache_path.exists():
+        print("[GH ARCHIVE - PASSE 1] Carregando Repo_Language_Registry do cache em staging...")
+        with open(cache_path, "r", encoding="utf-8") as f:
+            cache = json.load(f)
+        by_id = {int(k): v for k, v in cache["by_id"].items()}
+        return by_id, cache["by_name"]
+
     print("[GH ARCHIVE - PASSE 1] Construindo Repo_Language_Registry...")
     by_id = {}
     by_name = {}
 
     for idx, caminho in enumerate(arquivos, 1):
         opener = gzip.open if caminho.endswith(".gz") else open
-        with opener(caminho, "rt", encoding="utf-8") as f:
-            for linha in f:
-                ev = as_dict(json.loads(linha))
-                dados = _extrair_campos_evento(ev)
-                if not dados or not dados["lang_direta"]:
-                    continue
+        try:
+            with opener(caminho, "rt", encoding="utf-8") as f:
+                for linha in f:
+                    ev = as_dict(json.loads(linha))
+                    dados = _extrair_campos_evento(ev)
+                    if not dados or not dados["lang_direta"]:
+                        continue
 
-                canonicas = resolver_tecnologias(dados["lang_direta"])
-                if not canonicas:
-                    continue
-                lang_canon = canonicas[0]
+                    canonicas = resolver_tecnologias(dados["lang_direta"])
+                    if not canonicas:
+                        continue
+                    lang_canon = canonicas[0]
 
-                if dados["repo_id"] is not None:
-                    by_id[dados["repo_id"]] = lang_canon
-                if dados["repo_name_lower"]:
-                    by_name[dados["repo_name_lower"]] = lang_canon
+                    if dados["repo_id"] is not None:
+                        by_id[dados["repo_id"]] = lang_canon
+                    if dados["repo_name_lower"]:
+                        by_name[dados["repo_name_lower"]] = lang_canon
+        except OSError as e:
+            print(f"  [AVISO I/O] Falha ao ler {os.path.basename(caminho)}: {e}. Pulando arquivo...")
 
         if idx % 36 == 0 or idx == len(arquivos):
             print(f"  -> Registry: {idx}/{len(arquivos)} arquivos | {len(by_id)} IDs e {len(by_name)} nomes mapeados")
+
+    # Salva cache para não precisar reprocessar o Passe 1
+    with open(cache_path, "w", encoding="utf-8") as f:
+        json.dump({"by_id": {str(k): v for k, v in by_id.items()}, "by_name": by_name}, f)
 
     return by_id, by_name
 
